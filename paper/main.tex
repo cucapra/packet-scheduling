@@ -1,4 +1,4 @@
-\documentclass[sigplan,anonymous,review,nonacm]{acmart}
+\documentclass[sigplan,anonymous,nonacm]{acmart}
 
 \usepackage{stmaryrd}
 \usepackage{array}
@@ -173,7 +173,7 @@
 Push-in-first-out (PIFO) trees are a promising paradigm for efficient programmable packet scheduling.
 This paper studies how to reconfigure these packet schedulers without disrupting live traffic.
 We identify a small set of \emph{policy edits} that make local changes to a scheduling policy.
-The edits are \emph{atomic:} all packets before the edit see the old scheduling policy; all packets after the edit see the new policy.
+The edits are \emph{atomic:} all packets before an edit see the old scheduling policy; all packets after an edit see the new policy.
 They are \emph{complete:} for any pair of policies, a chain of edits exists to transform between them.
 And they are and \emph{non-disruptive}: they never drop or reorder in-flight packets.
 We define a formal semantics for PIFO trees and their edits, and we use it to prove that our edits consistently implement policy changes on live PIFO state without disrupting traffic.
@@ -210,7 +210,7 @@ Any newly installed policy is unaware of the previous policy and the backlog of 
 % The whole tree is rebuilt, including the nodes that could have been carried over unchanged.
 Implementations may deal with in-flight traffic in different ways:
 dropping packets, recirculating them, or entering a chaotic period in which the hardware follows no clearly defined policy.
-Each of those is a tacit scheduling decision.
+Each of those is, tacitly, a scheduling decision.
 Existing approaches do not offer control over this scheduling behavior during a transition.
 
 Our thesis is that the interval during reconfiguration is itself a scheduling policy, since packets keep arriving during that interval.
@@ -235,7 +235,7 @@ correspond to equivalent effects on the high-level policy definition (\cref{sec:
 
 We implement a simple PIFO tree packet scheduler architecture and demonstrate two extensions to support atomic policy edits:
 transactional state updates and a mechanism for letting old and new subtrees coexist during a transaction (\cref{sec:hardware}).
-In cycle-level simulation, Rio never pauses the scheduler to install a transition, and unaffected flows suffer only a single cycle of delay (\cref{sec:eval}).
+In cycle-level simulation, Rio never pauses the scheduler to install a transition, and an unaffected flow suffers only a single cycle of delay (\cref{sec:eval}).
 In contrast, naively pausing the scheduler to install the same change costs that unaffected flow more than a thousand cycles.
 When synthesized for an FPGA, the two hardware extensions add minimal logic overhead and acceptable memory overhead.
 
@@ -313,7 +313,8 @@ Rio supports atomic transitions from $p_1$ to $p_\text{temp}$ and from $p_\text{
 The key mechanism in this example is the $\Strictstar$ policy node, which reflects an addition to PIFO tree hardware that lets Rio replace any subtree in place.
 \Cref{sec:hw-survivor} details $\Strictstar$ and the atomic edits that support it.
 
-Rio can name the policy in force at every instant, in the operator's own language, including throughout the interval in which the scheduler runs a policy that \emph{no operator requested}.
+Rio can tell the network operator what policy is in force at every instant, in the operator's own language.
+This is true even throughout the interval in which the scheduler runs a transitional policy that \emph{the operator did not request}.
 Rio models the scheduler's state as a \emph{control} (\cref{sec:controls}), and reads the running policy back off it.
 Each edit compiles to an atomic update of that control rather than to a fresh control built from the requested policy.
 
@@ -913,6 +914,17 @@ Throughout, \textsf{zoom} sends enough packets to fill 40\% of the link.
 \textsf{gmail} sends enough to fill 80\% before the request and 20\% after it, and \textsf{spotify} starts sending when the request arrives, enough to fill 20\%.
 Before the request, the three together ask for more than the link can carry, so a backlog is standing when the request arrives at cycle 0.
 
+\begin{figure}[t]
+\centering
+\includegraphics{fig-eval-delay.pdf}
+\caption{Delay from arrival to departure, per packet. The upper panel is \textsf{zoom} and the lower is \textsf{gmail}.}
+\label{fig:eval-delay}
+\end{figure}
+
+\Cref{fig:eval-motivating} shows each mechanism's share of the link and \cref{fig:eval-delay} shows how long a packet waits between arrival and departure, and together they separate two ways a transition can go wrong.
+Stopping the scheduler empties the link, so throughput drops to zero for as long as the stop lasts.
+Root-level replace keeps the link busy and clears the \textsf{gmail} backlog quickly, but the \textsf{zoom} panels reveal what it is busy with: it hands the whole link to the old tree, starving \textsf{zoom} for some 300 cycles before letting it catch up.
+
 \begin{table}[t]
 \centering
 \small
@@ -929,17 +941,6 @@ root-level replace & 26 & 35 & 411 \\
 \caption{Install cost and \textsf{zoom}'s peak delay under the three mechanisms that carry \(p_1 \to p_2\) as described in \cref{sec:tour}.}
 \label{tab:eval-motivating}
 \end{table}
-
-\Cref{fig:eval-motivating} shows each mechanism's share of the link and \cref{fig:eval-delay} shows how long a packet waits between arrival and departure, and together they separate two ways a transition can go wrong.
-Stopping the scheduler empties the link, so throughput drops to zero for as long as the stop lasts.
-Root-level replace keeps the link busy and clears the \textsf{gmail} backlog quickly, but the \textsf{zoom} panels reveal what it is busy with: it hands the whole link to the old tree, starving \textsf{zoom} for some 300 cycles before letting it catch up.
-
-\begin{figure}[t]
-\centering
-\includegraphics{fig-eval-delay.pdf}
-\caption{Delay from arrival to departure, per packet. The upper panel is \textsf{zoom} and the lower is \textsf{gmail}.}
-\label{fig:eval-delay}
-\end{figure}
 
 Any delay that \textsf{zoom} suffers is the transition's doing.
 Only Rio keeps it steady (\cref{tab:eval-motivating}): its peak delay is within a cycle of what \textsf{zoom} sees under a transition that never touches its subtree, where the other two cost it an order of magnitude more. Neither recovers when its interval ends.
