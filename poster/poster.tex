@@ -1,0 +1,397 @@
+% Rio poster, 48in x 36in landscape.
+% Build from this directory:  tectonic poster.tex   (or pdflatex)
+% Reuses the paper's figures from ..: fig-tour.tex, fig-hardware.tex, fig-eval-*.pdf,
+% so a figure fixed in the paper is fixed here too.
+\documentclass{article}
+\usepackage[paperwidth=48in,paperheight=36in,margin=0in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{libertine}
+\usepackage[libertine]{newtxmath}
+\usepackage[varqu]{zi4}
+\usepackage{stmaryrd}
+\usepackage{anyfontsize}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit,backgrounds,decorations.pathreplacing,shapes.misc}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+
+% ---------------------------------------------------------------- palette
+\definecolor{ink}{HTML}{1B1F24}
+\definecolor{muted}{HTML}{5F6B77}
+\definecolor{rule}{HTML}{C9D0D6}
+\definecolor{band}{HTML}{16324F}
+\definecolor{tile}{HTML}{F1F4F6}
+\definecolor{riocol}{HTML}{009E73}   % Rio in every plot
+\definecolor{badcol}{HTML}{D55E00}   % stop the world in every plot
+% paper house colors (Okabe-Ito)
+\definecolor{oldcol}{HTML}{0072B2}
+\definecolor{newcol}{HTML}{E69F00}
+\definecolor{zoomcol}{HTML}{0072B2}
+\definecolor{gmailcol}{HTML}{CC79A7}
+\definecolor{spotcol}{HTML}{E69F00}
+
+% ---------------------------------------------------------------- type scale
+\newcommand{\titlesize}{\fontsize{110}{124}\selectfont}
+\newcommand{\authorsize}{\fontsize{46}{56}\selectfont}
+\newcommand{\headsize}{\fontsize{58}{68}\selectfont}
+\newcommand{\bodysize}{\fontsize{36}{46}\selectfont}
+\newcommand{\smallsize}{\fontsize{29}{36}\selectfont}
+\newcommand{\bigstat}{\fontsize{88}{92}\selectfont}
+
+% ---------------------------------------------------------------- paper macros used by the figures
+\newcommand{\csem}[1]{\mathcal{C}\llbracket #1 \rrbracket}
+\newcommand{\psem}[1]{\mathcal{P}\llbracket #1 \rrbracket}
+\newcommand{\eqR}{=_R}
+\newcommand{\Strict}{\textsf{Strict}}
+\newcommand{\Strictstar}{\textsf{Strict}^{*}}
+\newcommand{\RR}{\textsf{RoundRobin}}
+\newcommand{\Add}{\textsf{Add}}
+\newcommand{\ChangeMeta}{\textsf{ChangeMeta}}
+\newcommand{\Quiesce}{\textsf{Quiesce}}
+\newcommand{\Remove}{\textsf{Remove}}
+\newcommand{\Designate}{\textsf{Designate}}
+\newcommand{\Undesignate}{\textsf{Undesignate}}
+\newcommand{\flush}{\ensuremath{\mathtt{flush}}}
+\pgfsetlayers{background,main}
+\newcommand{\freshbehind}[1]{%
+  \begin{pgfonlayer}{background}
+    \node[fill=newcol!12, rounded corners=2pt, anchor=center, inner sep=3.5pt, fit=#1] {};
+  \end{pgfonlayer}}
+
+% \paperfig{file}: \input a paper figure file as a bare picture. figure/figure* become
+% plain groups, captions vanish, and the gray (\S n) pointers are blanked. \newcommand is
+% swapped for \providecommand so the file's own \secptr cannot override the blank one.
+\makeatletter
+\newcommand{\paperfig}[1]{{%
+  \renewenvironment{figure}[1][]{}{}%
+  \renewenvironment{figure*}[1][]{}{}%
+  \renewcommand{\caption}[1]{}%
+  \renewcommand{\label}[1]{}%
+  \renewcommand{\centering}{}%
+  \newcommand{\secptr}[1]{}%
+  \let\newcommand\providecommand
+  \input{#1}}}
+\makeatother
+
+% ---------------------------------------------------------------- poster furniture
+% \sect{n}{title}: numbered section head. The numbers are the order of the 5-minute walk.
+\newcommand{\numbadge}[1]{%
+  \tikz[baseline=(b.base)]\node[circle, fill=band, text=white, inner sep=0pt,
+    minimum size=0.95in, font=\fontsize{50}{50}\selectfont\bfseries] (b) {#1};}
+\newcommand{\sect}[2]{%
+  \par\noindent
+  \begin{tikzpicture}[baseline=(t.base)]
+    \node[anchor=west, inner sep=0pt] (n) at (0,0) {\numbadge{#1}};
+    \node[anchor=west, text=ink, font=\headsize\bfseries, inner sep=0pt] (t)
+      at ($(n.east)+(0.35in,0)$) {#2};
+  \end{tikzpicture}\par\vspace{0.35in}}
+% \note{text}: the connective tissue. Short, muted.
+\newcommand{\note}[1]{{\bodysize\color{muted}#1\par}}
+% \stat{number}{label}{color}: a big-number tile.
+\newcommand{\stat}[4][3.3in]{%
+  \tikz\node[fill=tile, rounded corners=0.18in, inner sep=0.22in, text width=#1, align=center]
+    {{\bigstat\bfseries\color{#4}#2}\\[0.12in]{\smallsize\color{ink}#3}};}
+
+% ---- mini-tree glyphs, sized for the poster (units are inches)
+% \tri{color}{apex x}{apex y}{dots}: a subtree; dots along the base are its buffered packets
+\newcommand{\tri}[4]{%
+  \draw[fill=#1!14, draw=#1, line width=3pt, line join=round]
+    (#2,#3) -- (#2-0.42,#3-0.72) -- (#2+0.42,#3-0.72) -- cycle;
+  \ifnum#4>0
+    \foreach \k in {1,...,#4}{\fill[#1] ({#2+(\k-(#4+1)/2)*0.2},#3-0.56) circle (0.065);}%
+  \fi}
+% Pictures drawn inside a positioned \node inherit that node's anchor; reset it.
+\tikzset{every picture/.append style={every node/.append style={anchor=center}}}
+\tikzset{
+  glyph/.style={x=1in, y=1in, line width=2.6pt, >={Stealth[length=0.22in]},
+                every node/.style={font=\smallsize, inner sep=2pt, anchor=center}},
+  pstep/.style={->, draw=ink!70, line width=4pt},
+}
+
+\newsavebox{\tourbox}\newsavebox{\hwbox}
+\begin{document}
+% Paper figures are boxed up front, outside the poster's overlay picture, so they
+% inherit none of its units or styles.
+\sbox{\tourbox}{\paperfig{../fig-tour}}
+\sbox{\hwbox}{\paperfig{../fig-hardware}}
+\bodysize\color{ink}
+\begin{tikzpicture}[remember picture, overlay, x=1in, y=1in]
+\coordinate (O) at (current page.south west);
+\begin{scope}[shift={(O)}]
+
+% ======================================================================= title band
+\fill[band] (0,31.8) rectangle (48,36);
+\node[anchor=west, text=white, font=\titlesize\bfseries, inner sep=0pt] at (0.8,34.35)
+  {Rio: Live Reconfiguration of Hierarchical Packet Schedulers};
+\node[anchor=west, text=white!80!band, font=\authorsize, inner sep=0pt] at (0.8,32.65)
+  {Anshuman Mohan \quad\textcolor{white!55!band}{\textbullet}\quad Zhiyuan Guo \quad\textcolor{white!55!band}{\textbullet}\quad Adrian Sampson \quad\textcolor{white!55!band}{\textbullet}\quad Cornell University};
+% Capra logo, on a white tile so any logo colors survive the dark band.
+% Drop the file in as capra-logo.pdf (preferred) or capra-logo.png.
+\node[fill=white, rounded corners=0.2in, inner sep=0.25in, anchor=east] at (47.2,33.9) {%
+  \IfFileExists{capra-logo.pdf}{\includegraphics[height=2.9in]{capra-logo.pdf}}{%
+  \IfFileExists{capra-logo.png}{\includegraphics[height=2.9in]{capra-logo.png}}{%
+  \parbox[c][2.9in][c]{2.9in}{\centering\smallsize\color{muted}Capra logo\\(capra-logo.pdf)}}}};
+
+% column rules
+\draw[rule, line width=3pt] (13.2,1.0) -- (13.2,31.0);
+\draw[rule, line width=3pt] (13.6,21.25) -- (47.2,21.25);
+\draw[rule, line width=3pt] (24.45,1.0) -- (24.45,20.75);
+\draw[rule, line width=3pt] (35.95,1.0) -- (35.95,20.75);
+
+% ======================================================================= LEFT COLUMN
+\node[anchor=north west, text width=12in, inner sep=0pt] at (0.8,31.1) {%
+\sect{1}{A scheduler is a tree of PIFOs}
+\note{The operator writes a \emph{policy} \(p\). It compiles to a \emph{control} \(C\): one PIFO per node, holding live packets.}
+\vspace{0.35in}
+\centering
+\begin{tikzpicture}[glyph]
+  % policy
+  \node[font=\bodysize] (r) at (0,0) {\Strict};
+  \node[font=\bodysize, text=zoomcol] (z) at (-1.25,-1.5) {\textsf{zoom}};
+  \node[font=\bodysize, text=gmailcol] (g) at (1.25,-1.5) {\textsf{gmail}};
+  \draw (r.south) -- (z.north) node[midway, above left=2pt and 6pt, font=\smallsize, text=muted] {hi};
+  \draw (r.south) -- (g.north) node[midway, above right=2pt and 6pt, font=\smallsize, text=muted] {lo};
+  \node[font=\smallsize, text=muted] at (0,-2.45) {policy \(p_1\)};
+  % compile arrow
+  \draw[pstep] (2.55,-0.8) -- (4.05,-0.8) node[midway, above=4pt, font=\bodysize] {\(\lceil\cdot\rceil\)};
+  % PIFO tree
+  \begin{scope}[shift={(7.0,0)}]
+    \foreach \e [count=\i] in {1,1,0,0,0}{
+      \node[draw=ink!60, fill=black!5, rounded corners=4pt, minimum size=0.46in, font=\smallsize, inner sep=0pt]
+        (c\i) at ({(\i-3)*0.5},0) {\e};}
+    \draw[->, line width=3pt] (c5.east) ++(0.1,0) -- ++(0.7,0) node[right, font=\smallsize, text=muted] {pop};
+    \draw (0,-0.3) -- (-1.2,-1.2);  \draw (0,-0.3) -- (1.2,-1.2);
+    \node[font=\smallsize, text=muted] at (-0.95,-0.62) {0};
+    \node[font=\smallsize, text=muted] at ( 0.95,-0.62) {1};
+    \draw[draw=zoomcol, fill=zoomcol!12, rounded corners=4pt, line width=2.5pt] (-2.0,-1.25) rectangle (-0.4,-1.75);
+    \foreach \i in {1,2,3}{\fill[zoomcol] ({-2.0+0.4*\i},-1.5) circle (0.1);}
+    \draw[draw=gmailcol, fill=gmailcol!12, rounded corners=4pt, line width=2.5pt] (0.4,-1.25) rectangle (2.0,-1.75);
+    \foreach \i in {1,2}{\fill[gmailcol] ({0.4+0.4*\i+0.2},-1.5) circle (0.1);}
+    \node[font=\smallsize, text=muted] at (0,-2.45) {control \(C_1\), mid-traffic};
+  \end{scope}
+\end{tikzpicture}
+\par\vspace{0.3in}
+\note{\raggedright Root holds one index per buffered packet: ``pop from child \(i\).'' \Strict{} ranks every 0 (\textsf{zoom}) ahead of every 1.}
+\vspace{0.7in}
+
+\raggedright
+\sect{2}{Policies change mid-traffic}
+\note{Spotify arrives. The operator asks for a new policy \(p_2\).}
+\vspace{0.3in}
+\centering
+\begin{tikzpicture}[glyph]
+  \node[font=\bodysize] (r) at (0,0) {\Strict};
+  \node[font=\bodysize, text=zoomcol] (z) at (-1.6,-1.4) {\textsf{zoom}};
+  \node[font=\bodysize] (rr) at (1.6,-1.4) {\RR};
+  \node[font=\bodysize, text=gmailcol] (g) at (0.55,-2.8) {\textsf{gmail}};
+  \node[font=\bodysize, text=spotcol] (s) at (2.75,-2.8) {\textsf{spotify}};
+  \draw (r.south) -- (z.north) node[midway, above left=2pt and 6pt, font=\smallsize, text=muted] {hi};
+  \draw (r.south) -- (rr.north) node[midway, above right=2pt and 6pt, font=\smallsize, text=muted] {lo};
+  \draw (rr.south) -- (g.north);  \draw (rr.south) -- (s.north);
+  \node[font=\smallsize, text=muted] at (0.3,-3.7) {policy \(p_2\)};
+  % the trouble
+  \begin{scope}[shift={(6.9,-1.2)}]
+    \draw[draw=gmailcol, fill=gmailcol!12, rounded corners=4pt, line width=2.5pt] (-0.8,0.25) rectangle (0.8,-0.25);
+    \foreach \i in {1,2}{\fill[gmailcol] ({-0.8+0.4*\i+0.2},0) circle (0.1);}
+    \node[font=\smallsize, text=muted, align=center] at (0,0.85) {\textsf{gmail}'s backlog\\in \(C_1\)};
+    \draw[->, draw=badcol, line width=4pt, dashed] (0,-0.4) -- (0,-1.5);
+    \node[font=\smallsize, text=badcol, align=center] at (0,-2.1) {must move\\one level down};
+  \end{scope}
+\end{tikzpicture}
+\par\vspace{0.35in}
+\raggedright
+\note{Today's options, all tacit scheduling decisions:}
+\vspace{0.25in}
+{\bodysize
+\tikz[baseline=(n.base)]\node(n)[draw=badcol, line width=3pt, rounded corners=0.15in, inner sep=0.18in, text=badcol]{drop};\;
+\tikz[baseline=(n.base)]\node(n)[draw=badcol, line width=3pt, rounded corners=0.15in, inner sep=0.18in, text=badcol]{recirculate};\;
+\tikz[baseline=(n.base)]\node(n)[draw=badcol, line width=3pt, rounded corners=0.15in, inner sep=0.18in, text=badcol]{stop the world};\;
+\tikz[baseline=(n.base)]\node(n)[draw=badcol, line width=3pt, rounded corners=0.15in, inner sep=0.18in, text=badcol]{chaos};\par}
+\vspace{1.2in}
+
+\tikz\node[fill=band, rounded corners=0.25in, inner sep=0.45in, text width=11.1in, text=white,
+           font=\fontsize{46}{58}\selectfont, align=left]
+  {The transition \emph{is} a scheduling policy.\\[0.25in]
+   {\fontsize{36}{46}\selectfont\color{white!80!band}
+   So give it a language the operator can read, and a semantics we can prove things about.}};
+\par\vspace{1.2in}
+
+% Notation key: the p / C vocabulary that 3 and 4 lean on.
+\tikz\node[fill=tile, rounded corners=0.25in, inner sep=0.45in, text width=11.1in]{%
+{\bodysize\bfseries Two views of one scheduler}\par\vspace{0.5in}
+\centering
+\begin{tikzpicture}[glyph]
+  % policy glyph
+  \begin{scope}[shift={(0,0)}]
+    \node[font=\smallsize] (r) at (0,0.15) {\Strict};
+    \draw (r.south) -- (-0.55,-0.55); \draw (r.south) -- (0.55,-0.55);
+    \fill[zoomcol] (-0.55,-0.65) circle (0.1); \fill[gmailcol] (0.55,-0.65) circle (0.1);
+    \node[font=\headsize] at (0,-1.45) {\(p\)};
+    \node[font=\smallsize, text=muted, align=center] at (0,-2.35) {policy\\operator's view};
+  \end{scope}
+  % arrows
+  \draw[->, line width=4pt, draw=ink] (1.6,0.0) -- (6.4,0.0)
+    node[midway, above=4pt, font=\bodysize] {\(\lceil\cdot\rceil\) compile};
+  \draw[->, line width=4pt, draw=ink, dotted] (6.4,-1.0) -- (1.6,-1.0)
+    node[midway, below=4pt, font=\bodysize] {\(\lfloor\cdot\rfloor\) read back};
+  % control glyph
+  \begin{scope}[shift={(8.2,0)}]
+    \foreach \e [count=\i] in {1,0,0}{
+      \node[draw=ink!60, fill=white, rounded corners=3pt, minimum size=0.36in, font=\fontsize{22}{22}\selectfont, inner sep=0pt]
+        at ({(\i-2)*0.4},0.2) {\e};}
+    \draw (0,-0.02) -- (-0.55,-0.5); \draw (0,-0.02) -- (0.55,-0.5);
+    \draw[draw=zoomcol, fill=zoomcol!12, rounded corners=3pt, line width=2pt] (-0.95,-0.5) rectangle (-0.15,-0.82);
+    \fill[zoomcol] (-0.72,-0.66) circle (0.07); \fill[zoomcol] (-0.38,-0.66) circle (0.07);
+    \draw[draw=gmailcol, fill=gmailcol!12, rounded corners=3pt, line width=2pt] (0.15,-0.5) rectangle (0.95,-0.82);
+    \fill[gmailcol] (0.55,-0.66) circle (0.07);
+    \node[font=\headsize] at (0,-1.45) {\(C\)};
+    \node[font=\smallsize, text=muted, align=center] at (0,-2.35) {control\\hardware's view};
+  \end{scope}
+\end{tikzpicture}\par\vspace{0.5in}
+\raggedright
+{\bodysize\color{muted}Rio edits both in step, so \(\lfloor C\rfloor\) always names the policy in force, even mid-transition.}\par
+};
+};
+
+% ======================================================================= TOP STRIP: the tour
+\node[anchor=north west, inner sep=0pt] at (13.8,31.1) {%
+\sect{3}{Reach \(p_2\) through \(p_\text{temp}\), one atomic step at a time}};
+\node[anchor=north west, inner sep=0pt] at (13.9,29.2) {\resizebox{26.6in}{!}{\usebox{\tourbox}}};
+% legend / callouts, right of the tour
+\node[anchor=north west, text width=6.2in, inner sep=0pt, align=left] at (41.0,29.0) {%
+  {\smallsize\color{muted}top row}\\
+  {\bodysize policy in force, as the operator reads it}\\[0.35in]
+  {\smallsize\color{muted}bottom row}\\
+  {\bodysize hardware state}\\[0.35in]
+  \tikz[baseline=-0.6ex]\fill[newcol!18] (0,-0.2) rectangle (0.9,0.25); {\bodysize\ built fresh}\\[0.35in]
+  {\bodysize\(\Strictstar\): old \textsf{gmail} packets drain \emph{ahead} of new ones, in place.}
+};
+
+% ======================================================================= COL 4: edits + guarantees
+\node[anchor=north west, text width=10.4in, inner sep=0pt] at (13.8,20.6) {%
+\sect{4}{Six atomic edits}
+\centering
+\begin{tikzpicture}[glyph]
+  \tikzset{nm/.style={font=\bodysize\sffamily, anchor=west, inner sep=0pt},
+           pn/.style={font=\smallsize, inner sep=1pt},
+           ar/.style={->, draw=muted, line width=3.5pt}}
+  % tile grid: 2 columns x 3 rows, each tile 5.1in wide, 2.85in tall
+  \foreach \cx/\cy/\nm in {0/0/Add, 5.3/0/ChangeMeta, 0/-3.05/Quiesce, 5.3/-3.05/Remove, 0/-6.1/Designate, 5.3/-6.1/Undesignate}{
+    \fill[tile, rounded corners=0.15in] (\cx,\cy) rectangle (\cx+5.05,\cy-2.85);
+    \node[nm] at (\cx+0.2,\cy-0.33) {\nm};
+    \draw[ar] (\cx+2.2,\cy-1.75) -- (\cx+2.85,\cy-1.75);
+  }
+  % --- Add
+  \begin{scope}[shift={(0,0)}]
+    \node[pn] (a) at (1.1,-0.85) {\(P\)}; \draw (a.south) -- (1.1,-1.35); \tri{oldcol}{1.1}{-1.35}{2}
+    \node[pn] (b) at (3.95,-0.85) {\(P\)}; \draw (b.south) -- (3.45,-1.35); \draw (b.south) -- (4.45,-1.35);
+    \tri{oldcol}{3.45}{-1.35}{2} \tri{newcol}{4.45}{-1.35}{0}
+  \end{scope}
+  % --- ChangeMeta
+  \begin{scope}[shift={(5.3,0)}]
+    \node[pn] (a) at (1.1,-0.85) {\(P\)}; \draw (a.south) -- (0.6,-1.35) node[pos=0.8, left=6pt, pn]{\(m_1\)}; \draw (a.south) -- (1.6,-1.35) node[pos=0.8, right=6pt, pn]{\(m_2\)};
+    \tri{oldcol}{0.6}{-1.35}{1} \tri{oldcol}{1.6}{-1.35}{1}
+    \node[pn] (b) at (3.95,-0.85) {\(P\)}; \draw (b.south) -- (3.45,-1.35) node[pos=0.8, left=6pt, pn]{\(m_1\)}; \draw (b.south) -- (4.45,-1.35) node[pos=0.8, right=6pt, pn, text=newcol, font=\smallsize\bfseries]{\(m_3\)};
+    \tri{oldcol}{3.45}{-1.35}{1} \tri{oldcol}{4.45}{-1.35}{1}
+  \end{scope}
+  % --- Quiesce
+  \begin{scope}[shift={(0,-3.05)}]
+    \node[pn] (a) at (1.1,-0.85) {\(P\)}; \draw (a.south) -- (1.1,-1.35); \tri{oldcol}{1.1}{-1.35}{2}
+    \draw[->, draw=ink, line width=3pt] (0.2,-0.95) -- (0.62,-1.45);
+    \node[pn] (b) at (3.95,-0.85) {\(P\)}; \draw (b.south) -- (3.95,-1.35); \tri{oldcol}{3.95}{-1.35}{2}
+    \draw[->, draw=ink!40, line width=3pt] (3.05,-0.95) -- (3.47,-1.45);
+    \draw[badcol, line width=4pt] (3.1,-1.4) -- (3.42,-1.0);
+  \end{scope}
+  % --- Remove
+  \begin{scope}[shift={(5.3,-3.05)}]
+    \node[pn] (a) at (1.1,-0.85) {\(P\)}; \draw (a.south) -- (0.6,-1.35); \draw (a.south) -- (1.6,-1.35);
+    \tri{oldcol}{0.6}{-1.35}{2} \tri{oldcol}{1.6}{-1.35}{0}
+    \node[pn, text=muted] at (1.6,-2.35) {empty};
+    \node[pn] (b) at (3.95,-0.85) {\(P\)}; \draw (b.south) -- (3.95,-1.35); \tri{oldcol}{3.95}{-1.35}{2}
+  \end{scope}
+  % --- Designate
+  \begin{scope}[shift={(0,-6.1)}]
+    \node[pn] (a) at (1.1,-0.85) {\(P\)}; \draw (a.south) -- (1.1,-1.35); \tri{oldcol}{1.1}{-1.35}{3}
+    \node[pn] (b) at (3.95,-0.7) {\(P\)};
+    \node[pn, font=\fontsize{24}{24}\selectfont] (s) at (3.95,-1.18) {\(\Strictstar\)};
+    \draw (b.south) -- (s.north); \draw (s.south) -- (3.45,-1.6); \draw (s.south) -- (4.45,-1.6);
+    \tri{oldcol}{3.45}{-1.6}{3} \tri{newcol}{4.45}{-1.6}{0}
+  \end{scope}
+  % --- Undesignate
+  \begin{scope}[shift={(5.3,-6.1)}]
+    \node[pn] (a) at (1.1,-0.7) {\(P\)};
+    \node[pn, font=\fontsize{24}{24}\selectfont] (s) at (1.1,-1.18) {\(\Strictstar\)};
+    \draw (a.south) -- (s.north); \draw (s.south) -- (0.6,-1.6); \draw (s.south) -- (1.6,-1.6);
+    \tri{oldcol}{0.6}{-1.6}{0} \tri{newcol}{1.6}{-1.6}{3}
+    \node[pn] (b) at (3.95,-0.85) {\(P\)}; \draw (b.south) -- (3.95,-1.35); \tri{newcol}{3.95}{-1.35}{3}
+  \end{scope}
+\end{tikzpicture}
+\par\vspace{0.25in}
+\raggedright
+\note{Each is one hardware transaction. Chained with drain guards, they reach any \(p_2\) from any \(p_1\).}
+\vspace{0.5in}
+
+\sect{\,\(\checkmark\)\,}{What we prove}
+\centering
+\begin{tikzpicture}[x=1in, y=1in, >={Stealth[length=0.25in]}, every node/.style={font=\bodysize}]
+  \node (p1) at (0,1.8) {\(p_1\)};
+  \node (p2) at (6.2,1.8) {\(p_2\)};
+  \node (c1) at (0,0) {\(C_1\)};
+  \node (c2) at (6.2,0) {\(C_2\)};
+  \draw[->, line width=3pt] (p1) -- node[above=3pt]{\(\psem{\delta}\)} (p2);
+  \draw[->, line width=3pt, draw=badcol] (c1) -- node[above=3pt, text=badcol]{\(\csem{\delta}\)} (c2);
+  \draw[->, line width=3pt] (p1) -- node[left=3pt]{\(\lceil\cdot\rceil\)} (c1);
+  \draw[->, line width=3pt, dotted] (c2) -- node[right=3pt]{\(\lfloor\cdot\rfloor\)} (p2);
+  \node[font=\smallsize, text=muted, anchor=east] at (-0.7,1.8) {operator};
+  \node[font=\smallsize, text=muted, anchor=east] at (-0.7,0) {hardware};
+\end{tikzpicture}
+\par\vspace{0.2in}
+\raggedright
+{\bodysize\textbf{Agreement.}\ \color{muted}Read the edited hardware back: you get the edited policy.}\par\vspace{0.25in}
+{\bodysize\textbf{Non-disruption.}\ \(\flush(C) = \flush(\csem{\delta}(C))\)}\par
+{\bodysize\color{muted}No buffered packet dropped, reordered, re-ranked.}\par
+};
+
+% ======================================================================= COL 5: hardware
+\node[anchor=north west, text width=10.9in, inner sep=0pt] at (24.85,20.6) {%
+\sect{5}{Two hardware additions}
+\centering
+\resizebox{10.9in}{!}{\usebox{\hwbox}}
+\par\vspace{0.3in}
+\raggedright
+{\bodysize
+\textcolor{riocol}{\textbf{Double-buffered tables}} \(\to\) atomic commits\\
+\textcolor{riocol}{\textbf{Survivor link}} \(\to\) \(\Strictstar\) with no new PIFO level}\par
+\vspace{0.6in}
+{\bodysize\bfseries The survivor link costs no stall, at any backlog}\par\vspace{0.2in}
+\centering
+\includegraphics[width=9.8in]{../fig-eval-survivor.pdf}
+\par\vspace{0.5in}
+{\bodysize\bfseries FPGA cost}\ {\smallsize\color{muted}(XCKU5P, vs.\ same design without Rio)}\par\vspace{0.2in}
+\stat[2.85in]{\(\le\)3\%}{LUTs}{ink}\hfill\stat[2.85in]{\(\le\)9\%}{flip-flops}{ink}\hfill\stat[2.85in]{250}{MHz, as before}{ink}
+};
+
+% ======================================================================= COL 6: results
+\node[anchor=north west, text width=10.9in, inner sep=0pt] at (36.3,20.6) {%
+\sect{6}{The link stays full}
+\note{The \(p_1 \to p_2\) transition of \numbadge{3}, cycle-accurate.}
+\vspace{0.2in}
+\centering
+\includegraphics[width=9.6in]{../fig-eval-motivating.pdf}
+\par\vspace{0.35in}
+\raggedright
+{\bodysize\bfseries Peak delay for \textcolor{zoomcol}{\textsf{zoom}}, the flow nobody touched}\par\vspace{0.2in}
+\stat[2.85in]{1050}{stop the world}{badcol}\hfill\stat[2.85in]{411}{replace at root}{ink}\hfill\stat[2.85in]{23}{Rio}{riocol}
+\par\vspace{0.1in}
+{\smallsize\color{muted}\hfill cycles; Rio's 23 \(\approx\) no transition at all}\par
+\vspace{0.4in}
+{\bodysize\bfseries Cost of admitting one tenant, as the tree grows}\par\vspace{0.2in}
+\centering
+\includegraphics[width=9.6in]{fig-poster-scaling.pdf}
+};
+
+\end{scope}
+\end{tikzpicture}
+\end{document}
