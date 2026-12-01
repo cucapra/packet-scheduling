@@ -1,0 +1,369 @@
+ASPLOS'27 - September cycle Paper #2275 Reviews and Comments
+===========================================================================
+Paper #2275 Live Reconfiguration of Hierarchical Packet Schedulers
+
+
+Review #2275A
+===========================================================================
+
+Advances computer architecture research
+---------------------------------------
+4. Agree
+
+Advances programming languages research
+---------------------------------------
+4. Agree
+
+Advances operating systems research
+-----------------------------------
+3. Neutral
+
+Introduces new area
+-------------------
+3. Neutral
+
+Overall strong ASPLOS paper
+---------------------------
+4. Agree
+
+Confidence (RR)
+---------------
+1. Low confidence
+
+Decision Rationale
+------------------
+The paper targets augmenting PIFO trees to support live reconfiguration that ensures consistency and doesn't disrupt the traffic. The paper proposes a domain-specific policy language and identifies the hardware extensions needed to support the implementation of the policy.
+
+While the topic of ensuring consistent updates for network devices has been explored, the proposed language interface and the backing hardware design changes seem interesting.
+The grammar of atomic policy edits seems to be an interesting domain specific language instance from the programming language research perspective.
+The associated instruction set architecture (ISA) hardware extension proposal brings in perspectives about hardware architecture changes to support atomic configuration updates for packet schedulers.
+While packet scheduling can be considered as a resource management problem, the paper focuses on enforcing consistency during the policy update time window, and there is no clear advancement from the operating systems research perspective.
+
+
+
+Review #2275B
+===========================================================================
+
+Advances computer architecture research
+---------------------------------------
+4. Agree
+
+Advances programming languages research
+---------------------------------------
+4. Agree
+
+Advances operating systems research
+-----------------------------------
+4. Agree
+
+Introduces new area
+-------------------
+2. Disagree
+
+Overall strong ASPLOS paper
+---------------------------
+4. Agree
+
+Confidence (RR)
+---------------
+2. Neutral
+
+Decision Rationale
+------------------
+This describes Rio, a language to describe policies for advanced packet schedulers based on PIFO trees. Rio allows to user to specify edits to the policy that apply atomically: packets see either the old or new policy, and it is non-disruptive where no packets are lost or reordered. The edit language is also complete in that there exist a sequence of edits between any 2 policies.
+From the first 2 pages this seems interesting work that fits ASPLOS well, although it is more on the PL side.
+
+
+
+Review #2275C
+===========================================================================
+
+Paper summary
+-------------
+This paper presents Rio, a system for live reconfiguration of hierarchical packet schedulers based on PIFO trees. Rio introduces a set of atomic policy edits and a planner that decomposes arbitrary policy changes into sequences of these edits. The authors develop formal semantics for PIFO trees and prove the consistency and non-disruption properties of individual edits. To support live reconfiguration, Rio extends the underlying scheduler architecture with transactional state updates and mechanisms that allow old and new scheduling subtrees to coexist. The authors evaluate Rio through cycle-level simulation and FPGA synthesis.
+
+Advances computer architecture research
+---------------------------------------
+3. Neutral
+
+Advances programming languages research
+---------------------------------------
+2. Disagree
+
+Advances operating systems research
+-----------------------------------
+2. Disagree
+
+Introduces new area
+-------------------
+2. Disagree
+
+Overall Merit
+-------------
+1. Reject (Serious problems. I will argue to reject this paper)
+
+Strengths
+---------
+* Explore how to manage buffered packets during scheduling policy reconfiguration;
+* Formalize scheduling policy transitions;
+
+Weaknesses
+----------
+* The problem is not well motivated.
+* Weak evaluation;
+
+Comments for authors
+--------------------
+Thanks for submitting your paper! Here are my comments.
+
+### Motivation with quantitative exploration
+
+I'm concerned about the motivation. The paper argues that existing programmable packet schedulers handle policy reconfiguration by dropping packets, recirculating packets, or entering a chaotic period during which no well-defined scheduling policy is enforced. However, the paper provides little quantitative results showing the severity of these problems in practice. Specifically, unlike consistent forwarding updates, where transient inconsistencies can cause forwarding loops, black holes, and reachability violations, inconsistent scheduling updates primarily affect packet departure order, bandwidth allocation, and queueing latency. They occur over a short period and are not that severe. Modern switches process packets at nanosecond timescales and operate at terabit-per-second rates. How long does the chaotic period actually last? How many packets and flows are affected? How frequently do operators perform structural scheduling policy updates? What are the implications for application-level performance? It would be very helpful to answer these questions.
+
+### Design and implementation
+
+The proposed consistency semantics are not justified. Rio defines atomicity, completeness, and non-disruption as desirable properties of policy edits, but it is unclear whether these properties align with practical scheduling objectives. For example, when an operator reconfigures a scheduler to avoid performance isolation, preserving the scheduling decisions of previously buffered packets may be counterproductive. The atomicity of individual edits does not guarantee desirable end-to-end policy transitions. As shown in Figure 1, Rio introduces intermediate policies that prioritize previously buffered packets over newly arriving packets, potentially violating the bandwidth allocation and latency objectives of the target policy. The completion of a transition also depends on draining affected subtrees, which may take arbitrarily long under certain scheduling disciplines. It would be good to discuss how Rio handles concurrent or overlapping reconfig. requets, explore the trade-offs between consistency and responsiveness, etc.
+
+The architectural complexity of Rio is unknown. The paper introduces a policy language, formal semantics, a transition planner, a reconfiguration ISA, a compiler, and hardware extensions. Rio makes nontrivial modifications to the PIFO architecture (which have not been realized yet). The double-buffered match–action tables require additional on-chip memory and coordinated configuration commits across processing elements. The designated-survivor links introduce additional indirection into the dequeue path, while the coexistence of old and new subtrees requires spare PIFO resources, dynamic resource allocation, and deferred resource reclamation.  It is unclear how the design accommodates policy changes when hardware resources are nearly exhausted, how it handles overlapping transitions, and whether following survivor links introduces additional timing constraints at switch speeds. 
+
+### Evaluation
+
+The weak baseline makes Rio's performance advantages largely expected, while the chaotic reconfiguration behavior motivating the paper is not evaluated. Without more competitive baselines, it is unclear whether the benefits stem from strong consistency or simply avoiding scheduler suspension. The synthetic workloads and simple policy transitions provide limited insight into realistic deployment scenarios.
+
+Questions to be addressed in Author Response
+--------------------------------------------
+1. Please the impact of transient scheduling inconsistencies under realistic workloads and demonstrate when and why strong consistency is necessary.
+
+2. Please discuss the feasibility of implementing Rio's architecture, especially (a) how to build PIFO and (2) how to build Rio atop.
+
+Confidence (Full review)
+------------------------
+3. High confidence
+
+
+
+Review #2275D
+===========================================================================
+
+Paper summary
+-------------
+This paper presents Rio, a system for handling live updates to packet scheduling policies. Built on the concept of a push-in first-out (PIFO) architecture, this paper presents a formalism and theory for making edits to policies and composing policies in a way that a small set of atomically-realizable edits can transform a configuration from one to another without dropping packets. The new policy atomically applies to packets after and not before.
+
+The paper presents a formalism, an implementation in an FPGA, and experimental results. The experimental results show that switching policies can be fast, in the microsecond range.
+
+Advances computer architecture research
+---------------------------------------
+3. Neutral
+
+Advances programming languages research
+---------------------------------------
+4. Agree
+
+Advances operating systems research
+-----------------------------------
+2. Disagree
+
+Introduces new area
+-------------------
+3. Neutral
+
+Overall Merit
+-------------
+2. Weak reject (Weak paper, but I will not argue against it)
+
+Strengths
+---------
+- This paper has a fairly complete formalism that treats edits of packet scheduling policies and proofs of correctness.
+- The paper has a realization in hardware that shows very good results; switching in the microsecond range that seems to be significantly beyond the state of the art.
+- The paper is well-written and has an extensive related work section.
+
+Weaknesses
+----------
+- The paper is poorly organized. The formalism and language and language and abstract parts are presented first. The concrete--the hardware, an ISA, the bottom up pieces is presented afterwards.
+- The formalism in the main paper is just a shell of the real thing, without enough detail to judge its value. All of the important parts of the formalism are moved to an appendix. The parts in the main paper are not complete enough to judge their value.
+- The paper doesn't outline its major contributions. As an outsider, I wasn't sure if the tree formalism/language is based on prior work or whether it's introduced in this work. If it's introduced in this work, there are a lot of terms that aren't explained well. 
+- The evaluation does not contain any comparison to related work. E.g. can we define scheduling policies and changes in any competing system and evaluate them head-to-head?
+
+Comments for authors
+--------------------
+This work just seems too long for ASPLOS's page limits. The formalism presented in the main body of the paper is not complete enough to understand; it's just hinted at. Even the parts that are presented are done in a somewhat haphazard (probably space-saving) way,
+
+e.g.
+
+428 - why not just make the grammar complete?
+
+The other definitions here are given in prose, why not just give a grammar for those too.
+
+Another major presentation problem is the lack of concrete grounding for what any of the formalization is abstracting over. E.g.
+
+766: why not start with the ISA and hardware?
+
+To me (and most readers), building an abstraction over how an existing design works helps make it more concrete.
+
+1106: what are the delay characteristics of related work?
+
+The description of related work doesn't have concrete comparisons.
+
+Confidence (Full review)
+------------------------
+2. Neutral
+
+
+
+Review #2275E
+===========================================================================
+
+Paper summary
+-------------
+The paper addresses live reconfiguration of hierarchical packet schedulers, which must adapt to changing traffic and tenants without disrupting buffered packets. Existing approaches use a stop-the-world technique that can interrupt service or leave scheduling behavior during transitions undefined, causing latency spikes. 
+Rio models transitions as scheduling policies, providing atomic edits, formal correctness guarantees, and a planner for transforming between policies. Its hardware extensions allow old and new policies to coexist while buffered traffic drains, which the authors argue enables continuous scheduling with limited disruption.
+
+Advances computer architecture research
+---------------------------------------
+3. Neutral
+
+Advances programming languages research
+---------------------------------------
+3. Neutral
+
+Advances operating systems research
+-----------------------------------
+2. Disagree
+
+Introduces new area
+-------------------
+2. Disagree
+
+Overall Merit
+-------------
+3. Weak accept (Acceptable paper, but I will not advocate for it)
+
+Strengths
+---------
++ The main technical contributions are elegant: The DSL lets operators express policy changes without managing low-level scheduler state. Representing policies and intermediate states as trees makes the relationship between the original policy, transition, and target policy clear and easy to follow. 
++ The hardware extensions provide mechanisms for implementing the DSL’s guarantees, including coexistence of old and new subtrees while buffered packets drain.
+
+Weaknesses
+----------
+- The motivation is not convincing (see detailed comments)
+- The evaluation is limited, as it only analyzes the 3 flows presented in the example section 2 (See detailed comments)
+- The writing is sometimes difficult to follow.
+
+Comments for authors
+--------------------
+Thank you for submitting this paper to ASPLOS!
+
+The two important opportunities for improvement I see are in the problem motivation and in the evaluation:
+
+Motivation
+
+- It would be good to introduce the concept of PIFO trees more before diving into the example in section 2 that needs PIFO trees.
+
+- From the introduction and the example in section 2, it is also unclear why the 2-step transition is needed. The claim is that moving packets from one hardware queue to another incurs long latency because of the data copy. It would be helpful to quantify that and give the reader a sense of how large the packets are, how large the latency spike is if the reconfiguration is done using the vanilla method and how this reconfiguration would disrupt the traffic (e.g., how many packets would be dropped)
+
+- Moreover, I am not convinced whether a dropped packet would be a big problem for the applications given in the example. For a spotify stream, how many packets would have to be lost to account for a negative user experience. Similarly, for gmail, wouldn't a retry after the new policy is in place suffice? If these are important issues, for instance because there is more traffic pressure overall on the network, the authors should describe these effects.
+
+Evaluation
+
+My main concern here is that the evaluation shows that Rio prevents the latency spike in the scenario described in Section 2. However, the other experiments are not providing a clear intuition of how the system performs at scale, and the cycles metric that is used does not give a clear intuition about how this relates to end-to-end application performance. I would suggest the following:
+
+- Measure the consequences of finite buffering for stop-the-world and show how Rio addresses this problem. The stop-the-world baseline explicitly uses an unbounded input queue, so the current evaluation cannot establish packet-loss impact.
+- Figure 8 reports packet delay, but only in cycles. Report time (in msec/microsec), along with tail latency, flow completion time, or deadline violations for latency-sensitive traffic.
+- Evaluate more complex, or if possible, realistic sequences of policy changes. Show a scenario in which tenants arrive and depart, weights change, and traffic is reorganized through several successive policies.
+- Revise the writing to provide a more intuitive explanation of how Rio's techniques relate to the results. Specifically, the Scaling in the size of the tree paragraph is very difficult to follow. What is the point of this experiment? How does the size of the tree impact the application performance?
+
+Confidence (Full review)
+------------------------
+2. Neutral
+
+
+
+Review #2275F
+===========================================================================
+
+Paper summary
+-------------
+The paper proposes an approach to live reconfiguration of push-in-first-out (PIFO) tree packet schedulers.
+A language, consisting of a set of atomic edits to PIFO trees,
+is proposed.
+Any PIFO tree can be transformed into another through some sequence of these edits.
+The edit mechanism is formalized. The evaluation shows a small number of case studies,
+on which the PIFO tree editing approach performs better then a "stop-the-world" baseline
+(which freezes queuing/dequeueing during reconfiguration.)
+
+Advances computer architecture research
+---------------------------------------
+3. Neutral
+
+Advances programming languages research
+---------------------------------------
+4. Agree
+
+Advances operating systems research
+-----------------------------------
+3. Neutral
+
+Introduces new area
+-------------------
+2. Disagree
+
+Overall Merit
+-------------
+2. Weak reject (Weak paper, but I will not argue against it)
+
+Strengths
+---------
+- I found the example in Section 2 helpful in understanding the techique,
+and appreciated the gradual increase in complexity between the one-step and two-step process.
+
+- While overall policy changes are not atomic (which seems like it would be, at least conceptually/putting aside efficiency concerns, ideal- see weaknesses also),
+I think the overall approach to gradual edits is clever.
+While I would have liked a bit more explanation/evaluation on this point,
+I can believe that a user could specify a policy, get a number of intermediate
+steps, and be convinced that the set of steps is sufficient for updating the scheduler without
+unintended/unwanted negative side-effects.
+
+Weaknesses
+----------
+- Each policy edit is atomic, but the overall policy change in not atomic---
+a packet may be scheduled based on some (arbitrary?) partway transformed policy.
+I would have liked this to be more clear in the introduction,
+I was slightly confused/had to figure this out while reading Section 2.
+This does also seem like a limitation of the approach, although perhaps a necessary
+one for practical (efficiency) reasons.
+
+- While there is a suggestion (in Section 4.2) that the policy edit language
+was carefully chosen to ensure that each edit can be atomic,
+it was not clear to me what the design tradeoffs are/how this design was done.
+Are there edits you considered but rejected because they could not be atomic?
+
+- The evaluation seems limited. The first two of the four experiments
+involve a fairly simple artifical example, the latter two seem a bit more interesting,
+but are described only briefly. From the descriptions, it is still not clear to me
+how realistic/real world the latter two experiements are.
+The baselines used are designed by the authors, it would be more convincing to see a comparison to related work
+(for instance [25]) in the evaluation.
+It's not clear to me how much the evaluation stresses the transition planner,
+or if it even uses/involves all six possible edits.
+
+Minor nitpicks:
+
+- The introduction seems to frame the formalism of PIFO trees as a contribution,
+however, this is (I think fairly directly) a summary of existing work.
+
+- Figure 7 and Figure 8 are hard to read in black and white,
+adding differently shaped nodes (as was done in Figure 9) would help.
+
+Questions to be addressed in Author Response
+--------------------------------------------
+- As asked above: are there edits you considered but rejected because they could not be atomic?
+
+- How large of a concern are unwanted/unpredicted "intermediate stages" when translating from one policy to another?
+Do you think there are *fundamental* barriers to *overall* policy updates that are both atomic and efficient?
+
+- The evaluation shows graphs for gmail/zoom throughout the first experiment,
+but not for spotify--- what does the graph for spotify show?
+
+Confidence (Full review)
+------------------------
+2. Neutral
