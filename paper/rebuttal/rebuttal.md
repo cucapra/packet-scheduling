@@ -1,0 +1,60 @@
+# ASPLOS '27 paper 2275: author response, draft
+
+Lines tagged "Open" need more discussion.
+
+We thank the reviewers for their careful reading.
+We first address the four concerns that several reviews share.
+
+## Strengthening the motivation (Reviews C and E)
+
+We would be happy to strengthen the motivation along the following lines.
+
+_How changes are made today, and what they cost._
+Commercial switches change their schedulers from the control plane, and the change disturbs traffic.
+The control plane is also slow relative to the hardware that schedules packets [1].
+A change drops packets on Juniper switches [2], restarts the switching daemon on Broadcom switches running Cumulus Linux [3], and, on Tofino, is advised only once traffic has stopped [1].
+Even a short glitch of one millisecond causes about 80,000 full-size packets (assuming 1 Tb/s and 1500-byte packets) to be scheduled by a chaotic and inexplicable policy.
+A scheduling policy often enforces isolation between tenants, so such a glitch can break a promise made to a tenant.
+Reprogramming the P4 pipelines was once just as disruptive, and FlexCore made it live [4].
+Rio aims to do the same for the scheduler.
+Rio's results (Section 8), which show fast installation and an intermediate policy that the operator can understand, should be read with these costs in mind.
+
+_How often changes are needed._
+Reconfiguration is already frequent in deployed schedulers.
+It would be simplistic to assume that only human network managers request reconfiguration.
+Many of these changes can be requested automatically in software, in response to telemetry or to events in the network.
+Loom updates its rate limiters whenever a VM or a flow starts or stops, and PicNIC reacts to broken isolation within a millisecond.
+Open: Zhiyuan's citations on how often switch policies change.
+
+## Transitions as sequences of atomic edits (Reviews C and F)
+
+_Why transitions are sequences of atomic edits._
+The reviewers point out that a transition made of several edits is not atomic as a whole.
+Indeed, one of our key theses is that many transitions _cannot_ be atomic, and we will make this clear in the introduction.
+Prior work on packet schedulers has not grappled with this problem, and our contention is that orchestrating a series of atomic edits (as Rio does) is the right way forward.
+Because each edit is atomic, the operator can read off the policy in force at every step (Theorem 6.1).
+
+_Whether old packets should come first._
+Reviewer C asks whether favoring old packets is the right intermediate behavior.
+There are in fact many options, and our running example merely showed one of them.
+That example gives old packets priority because a new subtree takes over the flows of a running subtree, and the old subtree must drain before it can be removed.
+Many other changes do not replace a running subtree.
+Reweighting a subtree or adding a fresh arm, for example, affects every packet that arrives after the edit and gives old packets no particular priority.
+In general, a change can usually be orchestrated in more than one way, and these ways have different trade-offs.
+For instance, in Section 8 we compare replacing the whole tree with replacing only the Gmail leaf, and the two treat Zoom very differently.
+What Rio requires is only that every intermediate policy be one the operator can write down.
+We see the paper as a first step into this space of transitions.
+
+## Baselines and comparison to related work (Reviews C, D and F)
+
+## Scale and realism of the evaluation (Reviews C, E and F)
+
+## References
+
+[1] Intel Community. Dynamic Queue Assignment and Scheduling in Tofino: Is Runtime Modification Possible? December 2024. https://community.intel.com/t/dynamic-queue-assignment-and-scheduling-in-tofino-is-runtime-modification-possible/128492
+
+[2] Juniper Networks. Junos OS: Understanding CoS on QFX Series switches. https://www.juniper.net/documentation/en_US/junos/topics/concept/cos-qfx-series-overview.html
+
+[3] NVIDIA. Cumulus Linux 4.3: Buffer and Queue Management. https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-43/Layer-1-and-Switch-Ports/Buffer-and-Queue-Management
+
+[4] J. Xing et al. Runtime Programmable Switches. NSDI 2022.
