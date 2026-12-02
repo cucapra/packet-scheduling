@@ -20,9 +20,12 @@ Rio aims to do the same for the scheduler.
 Rio's results (Section 8), which show fast installation and an intermediate policy that the operator can understand, should be read with these costs in mind.
 
 _How often changes are needed._
-Reconfiguration is already frequent in deployed schedulers.
-It would be simplistic to assume that only human network managers request reconfiguration.
-Many of these changes can be requested automatically in software, in response to telemetry or to events in the network.
+Reconfiguration is already frequent in deployed cluster and switches.
+Public cloud networks, e.g., Azure Ananta[5] load balancer reported about 12,000 virtual-IP configuration changes per day in a 1,000-node cluster,
+with bursts of hundreds per minute as VM changes.
+Many of these changes can be requested automatically in software, in response to telemetry or to events in the network,
+e.g., ElasticSwitch changes rate allocation on every server 60 times a second,
+showing frequent reconfiguration beyond human network managers' requests.
 Loom updates its rate limiters whenever a VM or a flow starts or stops, and PicNIC reacts to broken isolation within a millisecond.
 Open: Zhiyuan's citations on how often switch policies change.
 
@@ -58,3 +61,7 @@ We see the paper as a first step into this space of transitions.
 [3] NVIDIA. Cumulus Linux 4.3: Buffer and Queue Management. https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-43/Layer-1-and-Switch-Ports/Buffer-and-Queue-Management
 
 [4] J. Xing et al. Runtime Programmable Switches. NSDI 2022.
+
+[5] P. Patel et al. Ananta: Cloud Scale Load Balancing. SIGCOMM 2013.
+
+[6] ElasticSwitch, SIGCOMM 2013.
