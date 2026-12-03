@@ -335,39 +335,57 @@ Traffic sees the same pattern: under Rio, an untouched flow sees at most a few t
 
 > Each policy edit is atomic, but the overall policy change in not atomic--- a packet may be scheduled based on some (arbitrary?) partway transformed policy. I would have liked this to be more clear in the introduction, I was slightly confused/had to figure this out while reading Section 2. This does also seem like a limitation of the approach, although perhaps a necessary one for practical (efficiency) reasons.
 
-[TK: F4a, F4b and F5. Point to "Transitions as sequences of atomic edits" above.]
+Please see "Transitions as sequences of atomic edits" above.
+We will make this clear in the introduction.
 
 > Are there edits you considered but rejected because they could not be atomic?
 
-[TK: F6 and F12.]
+Yes, two:
+
+- Deleting a subtree that still holds packets.
+  We explored this, and it is a bad idea in a PIFO tree: the deletion is not just limited to the dropped packets but also makes an implicit scheduling decision about the surviving packets.
+  Appendix A.4 discusses this at length, and we would be happy to promote that discussion into the main paper.
+- Inserting a node above a live subtree.
+  We ruled this out because it would move every buffered packet in the live subtree, which is expensive in a PIFO tree setting: the hardware maps each level of the tree to its own PE (Section 7.1), so this change would require a massive movement of buffered packets (Section 7.4).
+  `Designate` and `Undesignate` exist to avoid that movement.
 
 > The evaluation seems limited. The first two of the four experiments involve a fairly simple artifical example, the latter two seem a bit more interesting, but are described only briefly. From the descriptions, it is still not clear to me how realistic/real world the latter two experiements are.
 
-[TK: F7. Point to "Scale and realism of the evaluation" above.]
+Please see "Scale and realism of the evaluation" above.
 
 > The baselines used are designed by the authors, it would be more convincing to see a comparison to related work (for instance [25]) in the evaluation.
 
-[TK: F8. Point to "Baselines and comparison to related work" above.]
+Please see "Baselines and comparison to related work" above.
 
 > It's not clear to me how much the evaluation stresses the transition planner, or if it even uses/involves all six possible edits.
 
-[TK: F9. Point to the sentence on all six edits in "Scale and realism of the evaluation" above. Open: how to answer the planner half.]
+Our fourth experiment exercises the planner most.
+No single edit makes that change, so the planner decomposes the request into a sequence of edits, some of which must wait for a drain (Section 8).
+Across the experiments, all six edits are exercised (see "Scale and realism of the evaluation" above).
 
 > The introduction seems to frame the formalism of PIFO trees as a contribution, however, this is (I think fairly directly) a summary of existing work.
 
-[TK: F10.]
+PIFO trees, and hardware to run them, are the work of [Sivaraman et al.][pifo], and the formal model we use is adapted from [Mohan et al.][mohan] (Section 5.1).
+Many others have since extended PIFO trees, including [vPIFO][vpifo] and the designs we survey in Section 9.
+We will credit this rich line of work clearly in the introduction, alongside an explicit list of our own contributions.
+
+[mohan]: https://doi.org/10.1145/3622845
 
 > Figure 7 and Figure 8 are hard to read in black and white
 
-[TK: F11.]
+We will add distinct marker shapes to Figures 7 and 8.
 
 > Do you think there are _fundamental_ barriers to _overall_ policy updates that are both atomic and efficient?
 
-[TK: F13.]
+Yes, we believe there are fundamental barriers.
+"Transitions as sequences of atomic edits" above, and our reply on rejected edits above, give the details.
 
 > The evaluation shows graphs for gmail/zoom throughout the first experiment, but not for spotify--- what does the graph for spotify show?
 
-[TK: F14, in words.]
+We have the data, and we will add the panel.
+Spotify's peak delay is 709 cycles under Rio, 714 cycles under root-level replace, and 1606 cycles under stop-the-world.
+Its median delay is 45, 43 and 1256 cycles respectively.
+Under both replace mechanisms, Spotify's earliest packets wait in the new subtree while the old Gmail backlog drains ahead of them, as the transitional policy of Figure 1 dictates.
 
 ### Reviews A and B
 
