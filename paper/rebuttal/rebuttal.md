@@ -238,13 +238,10 @@ Today's alternatives—drops, recirculation, or undefined behavior—are each a 
 
 > Please discuss the feasibility of implementing Rio's architecture, especially (a) how to build PIFO and (2) how to build Rio atop.
 
-(a) [Sivaraman et al.][pifo] designed PIFO hardware for a 64-port, 10 Gb/s switch and synthesized it at 1 GHz in 16 nm, with under 4% area overhead.
-Our implementation builds on their open-source PIFO code.
-
-(b) Section 7 adds two mechanisms to a PIFO tree: double-buffered tables with a delay-aligned commit, and the survivor link.
-Sections 7.3 and 7.4 and Table 3 give their costs.
-
-[Adrian, the replies I've drafted above feel like they just restate the paper. Are you seeing anything that I'm not seeing? Is the reviewer asking something a bit more intelligent than I think? --AM]
+1. [Sivaraman et al.][pifo] designed PIFO hardware for a 64-port, 10 Gb/s switch and synthesized it at 1 GHz in 16 nm, with under 4% area overhead.
+   Our implementation builds on their open-source PIFO code.
+2. We report the relevant numbers in Section 7.4, Section 8 and Table 3.
+   In brief, Rio adds at most 3.2% more LUTs and 8.8% more flip-flops than the same design without it, the whole design uses at most 5.9% of the FPGA's BRAM, and the survivor link adds no cycles to dequeue.
 
 [pifo]: https://doi.org/10.1145/2934872.2934899
 
