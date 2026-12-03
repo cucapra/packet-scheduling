@@ -7,7 +7,13 @@ We first address the four concerns that several reviews share.
 
 ## Strengthening the motivation (Reviews C and E)
 
-We would be happy to strengthen the motivation along the following lines.
+Some reviews asked about the motivation for "live" scheduling-policy updates.
+To paraphrase the two main concerns:
+(1) it would be helpful to have empirical evidence that scheduler reconfiguration in the status quo is problematic; and
+(2) even if reconfiguration is disruptive, it might be rare.
+Both are valid concerns, and we plan to revise the paper to make stronger cases in both cases:
+that scheduler reconfigurations can be both disruptive and frequent, so understanding and mitigating that disruption is important.
+We sketch those arguments here.
 
 _How changes are made today, and what they cost._
 Commercial switches change their schedulers from the control plane, and the change disturbs traffic.
