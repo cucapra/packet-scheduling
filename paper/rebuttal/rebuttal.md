@@ -109,3 +109,29 @@ So avoiding a pause is not enough, and the gain comes from confining the change 
 [fastrefresh]: https://opennetworking.org/wp-content/uploads/2018/12/Tofino_Fast_Refresh.pdf
 
 ## Scale and realism of the evaluation (Reviews C, E and F)
+
+Reviewer E notes that the evaluation seems to cover only the three flows of Section 2.
+It covers more: the scaling experiment grows the tree from 4 to 64 flows, and the multi-edit experiment reweights two tenants, admits four, and retires one in a fourteen-flow tree.
+Across the experiments, all six edits in our grammar (Section 4.2) are exercised.
+We will make this clearer in the paper.
+
+Reviewer E also asks what the scaling experiment shows.
+It fixes one change—admitting a new tenant at the root—and grows the tree around that change.
+The change happens to take Rio 21 instructions, and Rio stays at 21 as the tree grows, while both baselines grow by more than an order of magnitude because they reinstall every tenant.
+Trees in deployment can be large, so it is a strength of Rio's design that the cost of a change does not grow with the size of the tree.
+We will rewrite the paragraph to clarify.
+
+Reviewers C and E also ask for larger and more realistic experiments.
+PIFO trees have not yet reached commercial switches, so there are no production traces of a PIFO tree being reconfigured, and synthetic workloads let us control the backlog and isolate the transition.
+We could run much larger trees, but they would repeat the scaling result: Rio's cost follows the change, not the tree.
+An experiment is worth adding when it tests something new.
+We have two ideas of that kind, and would be happy to add them to a future version of the paper:
+
+- A stop-the-world baseline with finite buffers that drops packets during the stop, paired with senders that run congestion control and retransmit what was lost. This models what many would see as the natural alternative to Rio, and it would measure what a drop really costs in delay and throughput.
+- An experiment in which a new change request arrives while an earlier transition is still draining. Rio does not yet address this case, so the experiment would show where it falls short and would motivate a future-work section on overlapping requests.
+
+We will also report delays in microseconds, with tail latency, alongside cycle counts.
+
+[Adrian, a worry about the first idea. It will be tricky to build, since our simulator would need senders that run congestion control and retransmit. It may also... work really well: if congestion control recovers cheaply from short stops, the baseline could beat Rio on raw performance, which would be awkward. The philosophical point stands either way, since dropping packets and letting congestion control take over is _still a scheduling decision_, and Rio's point is that such decisions should be explicit and not implicit. Is it wise to offer this experiment anyway? --AM]
+
+[Adrian, a second question: is the second idea wise in terms of sales? Scientifically I like it: it is honest, and it points to clear future work. It also answers Reviewer C's question about overlapping requests. But it does put a weakness of Rio on display. --AM]
