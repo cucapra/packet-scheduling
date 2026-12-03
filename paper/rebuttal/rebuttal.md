@@ -11,7 +11,7 @@ Some reviews asked about the motivation for "live" scheduling-policy updates.
 To paraphrase the two main concerns:
 (1) it would be helpful to have empirical evidence that scheduler reconfiguration in the status quo is problematic; and
 (2) even if reconfiguration is disruptive, it might be rare.
-Both are valid concerns, and we plan to revise the paper to strengthen the argument on both counts:
+Both are valid concerns, and we will strengthen the paper's argument on both counts:
 that scheduler reconfigurations can be both disruptive and frequent, so understanding and mitigating that disruption is important.
 We sketch those arguments here.
 
@@ -25,7 +25,7 @@ The impacts may not be as dire as forwarding loops or black holes, but they are 
 
 PIFO-tree-based schedulers are not yet commercially available, but the architecture does not intrinsically prevent packet drops on reconfiguration.
 Even a short glitch of one millisecond could drop up to 80,000 full-size packets (assuming 1 Tb/s and 1500-byte packets).
-Rio's goals are to (1) ensure that the act of reconfiguring never itself drops a buffered packet and (2) provide clear, predictable rules for how in-flight traffic is handled.
+Rio's goals are to (1) ensure that the act of reconfiguring never itself disrupts a buffered packet and (2) provide clear, predictable rules for how in-flight traffic is handled.
 
 [juniper]: https://networkingdocs.hpe.com/documentation/us/en/software/junos/traffic-mgmt-qfx/topics/concept/cos-qfx-series-overview.html
 [cumulus]: https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-43/Layer-1-and-Switch-Ports/Buffer-and-Queue-Management
@@ -46,6 +46,8 @@ These closed-loop approaches to reconfiguration raise the stakes for any disrupt
 
 [Open: Zhiyuan's citations on how often switch policies change.]
 
+[Done? Or more to come? --AM]
+
 [ananta]: https://dl.acm.org/doi/10.1145/2534169.2486026
 [elasticswitch]: https://research.google/pubs/elasticswitch-practical-work-conserving-bandwidth-guarantees-for-cloud-computing/
 [loom]: https://www.usenix.org/system/files/nsdi19-stephens.pdf
@@ -59,22 +61,22 @@ Indeed, one of our key theses is that many transitions _cannot_ be efficiently m
 If arbitrary atomic transitions are infeasible, the next best thing is to rigorously define what happens in the time between the old policy and the new policy—and this is what Rio provides (Theorem 6.1).
 
 Reviewer C also critiques the transition in our running example (Figure 1), in which old packets under the old policy take priority over new packets.
-This is a good point: we were trying to explain a very specific case, which now feels like an overall prescription or restriction.
+This is a good point: we were trying to explain a specific case, but it presently reads like an overall prescription or restriction.
 We will clarify that this is merely one possible edit sequence; that different applications may prefer different reconfiguration strategies; and that Rio supports a wide variety (demonstrated next).
 
-Many changes give the operator real choices.
+Many changes give the operator a choice of strategies.
 Suppose one tenant leaves as another arrives, so the operator asks to move from `Strict(hi: zoom, lo: gmail)` to `Strict(hi: zoom, lo: spotify)`.
-In each of the following routes, Rio quiesces Gmail so that it admits no new packets, waits for its backlog to drain, and then removes it.
-The routes differ in the intermediate policy that is in force while Gmail drains.
+In each of the following strategies, Rio quiesces Gmail so that it admits no new packets, waits for its backlog to drain, and then removes it.
+The strategies differ in the intermediate policy that is in force while Gmail drains.
 We write `gmail_q` as a reminder that `gmail` is quiesced.
 
 - `Strict(hi: zoom, lo: gmail_q)`. Spotify traffic is dropped until Gmail is drained and removed. Then Spotify is added at the correct slot.
 - `Strict(hi: zoom, lo: gmail_q, lower: spotify)`. Spotify is served at once, but yields to the Gmail backlog.
 - `Strict(hi: zoom, mid: spotify, lo: gmail_q)`. Spotify takes priority, and the Gmail backlog drains on spare capacity.
 
-In the last two routes, a final edit moves Spotify to the `lo` priority that the operator asked for.
-The last route answers Reviewer C's concern directly: _new traffic takes precedence over the old backlog from its very first packet_.
-Every intermediate policy is something the operator can write down, and the three routes trade Spotify's delay against the backlog's delay.
+In the last two strategies, a final edit moves Spotify to the `lo` priority that the operator asked for.
+The last strategy answers Reviewer C's concern directly: _new traffic takes precedence over the old backlog from its very first packet_.
+Every intermediate policy is something the operator can understand, and the trade-off among the three strategies is Spotify's delay versus the backlog's delay.
 
 The specific case illustrated in Figure 1, where a new subtree takes over a flow that still has a backlog, does benefit from draining old packets before new ones.
 The alternative is to move that backlog, and Section 8 shows that this stalls the scheduler in proportion to the backlog's size.
@@ -88,8 +90,8 @@ I don't believe we can give this reviewer what they want. Maybe I'm wrong? But I
 ## Baselines and comparison to related work (Reviews C, D and F)
 
 To our knowledge, we are the first to tackle the problem of reconfiguring a live PIFO tree, so there is no existing system to compare against head-to-head.
-Strong related work exists, but it leaves this problem open.
-[vPIFO][vpifo] names runtime updating as future work, and [QVISOR][qvisor] poses seamless switching between scheduling policies as an open question.
+Strong related work exists, but it leaves this problem open (Section 9).
+For example, [vPIFO][vpifo] names runtime updating as future work, and [QVISOR][qvisor] poses seamless switching between scheduling policies as an open question.
 
 Our stop-the-world baseline genuinely models the state of the art.
 As shown above, Juniper, Broadcom and Tofino switches all stop or disturb traffic while a scheduling change is installed, and our baseline does the same.
@@ -99,8 +101,10 @@ Our baseline is generous in two ways:
 - It stops for only 1024 cycles, about one microsecond. Real outages are tens of thousands of times longer: reprogramming a Tofino switch interrupts traffic for up to 50 ms ([Krude et al.][krude]), and even Barefoot's own optimized update path interrupts it for up to 31 ms ([Fast Refresh][fastrefresh]).
 
 Reviewer C asks whether Rio's advantage comes from consistency or simply from not pausing.
-Section 8 addresses this: our root-level replace baseline is just as consistent as Rio and never pauses the scheduler either.
-Under it, Zoom still sees a peak delay of 411 cycles, versus a peak delay of 23 cycles under Rio.
+We address this with our second baseline (Section 8).
+It is built from Rio's own mechanisms, so it is just as consistent as Rio and never pauses the scheduler either.
+But instead of confining the change to the smallest subtree, it replaces the whole tree at the root.
+Under this root-level replace baseline, Zoom still sees a peak delay of 411 cycles, versus a peak delay of 23 cycles under Rio.
 So avoiding a pause is not enough, and the gain comes from confining the change to the subtree that needs it.
 
 [vpifo]: https://doi.org/10.1145/3651890.3672270
@@ -116,7 +120,7 @@ Across the experiments, all six edits in our grammar (Section 4.2) are exercised
 We will make this clearer in the paper.
 
 Reviewer E also asks what the scaling experiment shows.
-It fixes one change—admitting a new tenant at the root—and grows the tree around that change.
+It picks one change—admitting a new tenant at the root—and attempts that same change on trees of different sizes.
 The change happens to take Rio 21 instructions, and Rio stays at 21 as the tree grows, while both baselines grow by more than an order of magnitude because they reinstall every tenant.
 Trees in deployment can be large, so it is a strength of Rio's design that the cost of a change does not grow with the size of the tree.
 We will rewrite the paragraph to clarify.
@@ -125,10 +129,10 @@ Reviewers C and E also ask for larger and more realistic experiments.
 PIFO trees have not yet reached commercial switches, so there are no production traces of a PIFO tree being reconfigured, and synthetic workloads let us control the backlog and isolate the transition.
 We could run much larger trees, but they would repeat the scaling result: Rio's cost follows the change, not the tree.
 An experiment is worth adding when it tests something new.
-We have two ideas of that kind, and would be happy to add them to a future version of the paper:
+We have two ideas of that kind, and would be happy to add them to the paper:
 
-- A stop-the-world baseline with finite buffers that drops packets during the stop, paired with senders that run congestion control and retransmit what was lost. This models what many would see as the natural alternative to Rio, and it would measure what a drop really costs in delay and throughput.
-- An experiment in which a new change request arrives while an earlier transition is still draining. Rio does not yet address this case, so the experiment would show where it falls short and would motivate a future-work section on overlapping requests.
+- A stop-the-world baseline with finite buffers that drops packets during the stop, paired with senders that run congestion control and retransmit packets. This models what many would see as the natural alternative to Rio, and it would measure what a drop really costs in delay and throughput.
+- An experiment in which a new change request arrives while an earlier transition is still in flight. Rio does not yet address this case, so the experiment would show where it falls short and would motivate a future-work section on overlapping requests.
 
 We will also report delays in microseconds, with tail latency, alongside cycle counts.
 
