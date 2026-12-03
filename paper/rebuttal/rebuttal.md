@@ -135,3 +135,105 @@ We will also report delays in microseconds, with tail latency, alongside cycle c
 [Adrian, a worry about the first idea. It will be tricky to build, since our simulator would need senders that run congestion control and retransmit. It may also... work really well: if congestion control recovers cheaply from short stops, the baseline could beat Rio on raw performance, which would be awkward. The philosophical point stands either way, since dropping packets and letting congestion control take over is _still a scheduling decision_, and Rio's point is that such decisions should be explicit and not implicit. Is it wise to offer this experiment anyway? --AM]
 
 [Adrian, a second question: is the second idea wise in terms of sales? Scientifically I like it: it is honest, and it points to clear future work. It also answers Reviewer C's question about overlapping requests. But it does put a weakness of Rio on display. --AM]
+
+## Below the fold
+
+[Per-review responses in quote-and-reply form, following Adrian's guide. Replies are not drafted yet. Point numbers in the placeholders refer to `review-summary.md`. --AM]
+
+We do not expect reviewers to read beyond this point.
+
+### Review C
+
+> The architectural complexity of Rio is unknown. ... Rio makes nontrivial modifications to the PIFO architecture (which have not been realized yet).
+
+[TK: hardware cost and feasibility, C16 to C20.]
+
+> Please discuss the feasibility of implementing Rio's architecture, especially (a) how to build PIFO and (2) how to build Rio atop.
+
+[TK: C26a, C26b.]
+
+> The completion of a transition also depends on draining affected subtrees, which may take arbitrarily long under certain scheduling disciplines.
+
+[TK: C13.]
+
+> It would be good to discuss how Rio handles concurrent or overlapping reconfig. requets, explore the trade-offs between consistency and responsiveness, etc.
+
+[TK: C14 and C15. Point to the overlapping-requests experiment offered in the evaluation section above.]
+
+> The proposed consistency semantics are not justified. Rio defines atomicity, completeness, and non-disruption as desirable properties of policy edits, but it is unclear whether these properties align with practical scheduling objectives. For example, when an operator reconfigures a scheduler to avoid performance isolation, preserving the scheduling decisions of previously buffered packets may be counterproductive.
+
+[TK: C9 and C10. Section 2 above defends atomicity; this reply should also justify completeness and non-disruption, and point to section 2 for C10.]
+
+> What are the implications for application-level performance?
+
+[TK: C8.]
+
+> the chaotic reconfiguration behavior motivating the paper is not evaluated.
+
+[TK: C22. Say why we do not measure the chaos itself: it has no defined behavior to measure, which is the point. Point to section 1 and to the drop-and-recover experiment offered in section 4.]
+
+> demonstrate when and why strong consistency is necessary.
+
+[TK: C25b. Point to section 1's argument that today's drops and chaos are scheduling decisions made implicitly, and that Rio makes them explicit.]
+
+### Review D
+
+> The paper is poorly organized. The formalism and language and language and abstract parts are presented first. The concrete--the hardware, an ISA, the bottom up pieces is presented afterwards.
+
+[TK: D4 and D10. Adrian suggests going along with the reorganization.]
+
+> The formalism in the main paper is just a shell of the real thing, without enough detail to judge its value.
+
+[TK: D5 and D9.]
+
+> The paper doesn't outline its major contributions. As an outsider, I wasn't sure if the tree formalism/language is based on prior work or whether it's introduced in this work.
+
+[TK: D6a, D6b and D7.]
+
+> 1106: what are the delay characteristics of related work?
+
+[TK: D11. Point back to the vendor evidence in the motivation section above.]
+
+### Review E
+
+> It would be good to introduce the concept of PIFO trees more before diving into the example in section 2 that needs PIFO trees.
+
+[TK: E4.]
+
+> From the introduction and the example in section 2, it is also unclear why the 2-step transition is needed.
+
+[TK: E5a, E5b and E6.]
+
+> For a spotify stream, how many packets would have to be lost to account for a negative user experience. Similarly, for gmail, wouldn't a retry after the new policy is in place suffice?
+
+[TK: E7 and E16.]
+
+> The writing is sometimes difficult to follow.
+
+[TK: E15.]
+
+### Review F
+
+> Are there edits you considered but rejected because they could not be atomic?
+
+[TK: F6 and F12.]
+
+> Do you think there are _fundamental_ barriers to _overall_ policy updates that are both atomic and efficient?
+
+[TK: F13.]
+
+> The evaluation shows graphs for gmail/zoom throughout the first experiment, but not for spotify--- what does the graph for spotify show?
+
+[TK: F14, in words.]
+
+> The introduction seems to frame the formalism of PIFO trees as a contribution, however, this is (I think fairly directly) a summary of existing work.
+
+[TK: F10.]
+
+> Figure 7 and Figure 8 are hard to read in black and white
+
+[TK: F11.]
+
+### Reviews A and B
+
+[A one-line thank-you each. Raise with Adrian.]
