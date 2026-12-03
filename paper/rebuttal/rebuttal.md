@@ -185,9 +185,10 @@ Please see "Transitions as sequences of atomic edits" above.
 
 > The completion of a transition also depends on draining affected subtrees, which may take arbitrarily long under certain scheduling disciplines.
 
-This is true: Rio guarantees safety (each edit is atomic and non-disruptive), but not liveness, as we admit in Section 7.2.
-
-[Adrian, I am itching to make a stronger thesis-level claim here, that _no one can guarantee liveness_. The problem is that it requires me to explain Appendix A.4 here (where we argue that removing a subtree that still holds packets is ill-advised). It is a bit tricky, because the reviewers are not required to read the appendices. What are your thoughts? --AM]
+Whenever new traffic arrives during a change, a scheduler must decide what happens to the old traffic.
+Rio's present design choice is never to drop or disrupt buffered packets, and consequently Rio guarantees safety (each edit is atomic and non-disruptive) but not liveness.
+We admit to this in Section 7.2.
+We are open to exploring other design choices.
 
 > It would be good to discuss how Rio handles concurrent or overlapping reconfig. requets, explore the trade-offs between consistency and responsiveness, etc.
 
