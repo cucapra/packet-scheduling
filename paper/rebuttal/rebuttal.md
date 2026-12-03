@@ -161,16 +161,12 @@ Please see "Strengthening the motivation" above.
 > What are the implications for application-level performance?
 
 One serious implication is for tenant isolation.
-In a real deployment, the tenants that share a scheduler may compete with each other and may not trust each other.
-The scheduler is a key part of the mechanism that keeps them isolated.
-
 In our running example, the change (adding Spotify) is meant not to affect Zoom at all.
-Under stop-the-world, Zoom's peak delay is a function of the length of the stop: we chose a generous stop of 1024 cycles, so Zoom's peak delay is 1050 cycles; a more realistic stop of 50 ms would cause a noticeable lag for Zoom.
+And yet, under stop-the-world, Zoom's peak delay is a function of the length of the stop, which on today's switches can last tens of milliseconds.
 Crucially, _Zoom may belong to one tenant who has paid top dollar for better priority_ and _Gmail and Spotify may belong to a competing tenant_.
-So the competing tenant's change costs the Zoom tenant significant lag.
-Under Rio, Zoom's peak delay stays at 23 cycles.
+Under Rio, Zoom's peak delay after the change is requested is 23 cycles, which is very close to the peak delay of 20 cycles that Zoom sees before the change is requested.
 
-[Adrian, please look at the reply above. It answers with a tenant-isolation argument built on Table 2. Should we also make the stop-length point above the fold, in "Baselines and comparison to related work"? There, it would explain why the stop-the-world numbers in Table 2 look small: they _scale with the stop_, and we chose a super generous stop length.]
+[Adrian, please look at the reply above once more, since it is delicate. It answers with a tenant-isolation argument built on Table 2. --AM]
 
 > The proposed consistency semantics are not justified. Rio defines atomicity, completeness, and non-disruption as desirable properties of policy edits, but it is unclear whether these properties align with practical scheduling objectives. For example, when an operator reconfigures a scheduler to avoid performance isolation, preserving the scheduling decisions of previously buffered packets may be counterproductive.
 
