@@ -28,7 +28,7 @@ The impacts may not be as dire as forwarding loops or black holes, but they are 
 - Advice on Tofino suggests that, while run-time configuration is possible, ["as long as these queues have packets in them the effects can be quite unpredictable"][tofino]; it is safer to make queuing changes only when traffic is not flowing.
 
 PIFO-tree-based schedulers are not yet commercially available, but the architecture does not intrinsically prevent packet drops on reconfiguration.
-Even a short glitch of one millisecond could drop up to 80,000 full-size packets (assuming 1 Tb/s and 1500-byte packets).
+Even a short glitch of one millisecond (as reported up to 50 ms outage on Tofino) could drop up to 80,000 full-size packets (assuming 1 Tb/s and 1500-byte packets).
 Rio's goals are to (1) ensure that the act of reconfiguring never itself disrupts a buffered packet and (2) provide clear, predictable rules for how in-flight traffic is handled.
 
 [juniper]: https://networkingdocs.hpe.com/documentation/us/en/software/junos/traffic-mgmt-qfx/topics/concept/cos-qfx-series-overview.html
@@ -47,10 +47,6 @@ For example, [ElasticSwitch][] reallocates rates on every server every 15 ms;
 [Loom][] updates its rate limiters whenever a VM or a flow starts or stops;
 and [PicNIC][] reacts to broken isolation within a millisecond.
 These closed-loop approaches to reconfiguration raise the stakes for any disruptive changes.
-
-[Open: Zhiyuan's citations on how often switch policies change.]
-
-[Done? Or more to come? --AM]
 
 [ananta]: https://dl.acm.org/doi/10.1145/2534169.2486026
 [elasticswitch]: https://research.google/pubs/elasticswitch-practical-work-conserving-bandwidth-guarantees-for-cloud-computing/
@@ -124,13 +120,15 @@ Trees in deployment can be large, so it is a strength of Rio's design that the c
 We will rewrite the paragraph to clarify.
 
 Reviewers C and E also ask for larger and more realistic experiments.
-PIFO trees have not yet reached commercial switches, so there are no production traces of a PIFO tree being reconfigured, and synthetic workloads let us control the backlog and isolate the transition.
-We could run much larger trees, but they would repeat the scaling result: Rio's cost follows the change, not the tree.
-An experiment is worth adding when it tests something new, and we propose one such experiment as the centerpiece of a major revision.
+PIFO trees have not yet reached commercial switches, so there are no production traces of a PIFO tree being reconfigured, and let us control the backlog and isolate the transition.
+For scalabilty, We could run much larger trees, but they would repeat the scaling result: Rio's cost follows the change, not the tree.
+To evaluate close-to-real-application performance, we could replay application-level traces through a network stack with congestion control,
+comparing Rio against a stop-the-world PIFO reconfiguration baseline.
+We propose such an experiment as a centerpiece of a major revision.
 
 _E5: stop the world, drop, and recover._
 This would be the paper's fifth experiment.
-We will add a stop-the-world baseline with finite buffers that drops packets during the stop, paired with senders that run congestion control and retransmit packets.
+We will add addition experiment in application-level replay: stop-the-world baseline with finite buffers that drops packets during the stop, paired with senders that run congestion control and retransmit packets.
 This models what many would see as the natural alternative to Rio.
 The "policy" in force during the recovery would be impossible to specify, but it would still be interesting to study its costs in peak delay and throughput.
 
@@ -196,6 +194,7 @@ The three strategies in "Transitions as sequences of atomic edits" above already
 
 > The architectural complexity of Rio is unknown. ... Rio makes nontrivial modifications to the PIFO architecture (which have not been realized yet).
 
+Rio modifies the buffering, lookup, and associated control logic, while preserving the original match-action pipeline and PIFO architecture, where the core implementation complexity lies.
 We implemented Rio's modifications in SpinalHDL on an existing open-source PIFO, and synthesized them for a Xilinx FPGA (Section 8).
 Sections 7.3 and 7.4 and Table 3 detail the costs that the reviewer is concerned about.
 
@@ -239,7 +238,8 @@ Today's alternatives—drops, recirculation, or undefined behavior—are each a 
 
 1. [Sivaraman et al.][pifo] designed PIFO hardware for a 64-port, 10 Gb/s switch and synthesized it at 1 GHz in 16 nm, with under 4% area overhead.
    Our implementation builds on their open-source PIFO code.
-2. We report the relevant numbers in Section 7.4, Section 8 and Table 3.
+   Rio modifies the buffering, lookup, and associated control logic, while preserving the implementation and performance of original match-action pipeline and PIFO architecture.
+3. We report the relevant numbers in Section 7.4, Section 8 and Table 3.
    In brief, Rio adds at most 3.2% more LUTs and 8.8% more flip-flops than the same design without it, the whole design uses at most 5.9% of the FPGA's BRAM, and the survivor link adds no cycles to dequeue.
 
 [pifo]: https://doi.org/10.1145/2934872.2934899
