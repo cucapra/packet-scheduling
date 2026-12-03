@@ -19,7 +19,7 @@ _How changes are made today, and what they cost._
 In commercial switches, reconfiguring the packet scheduling policy typically entails traffic disruptions.
 The impacts may not be as dire as forwarding loops or black holes, but they are nontrivial:
 
-- In Juniper switches, [a scheduling policy change causes dropped packets][juniper]. [TODO: I can't quite find the smoking gun behind that link... is it there? --AS]
+- In Juniper switches, [a class-of-service change drops packets][juniper].
 - On Broadcom switches running Cumulus Linux, [reconfiguration requires restarting the switching daemon][cumulus].
 - Advice on Tofino suggests that, while run-time configuration is possible, ["as long as these queues have packets in them the effects can be quite unpredictable"][tofino]; it is safer to make queuing changes only when traffic is not flowing.
 
@@ -27,7 +27,7 @@ PIFO-tree-based schedulers are not yet commercially available, but the architect
 Even a short glitch of one millisecond could drop up to 80,000 full-size packets (assuming 1 Tb/s and 1500-byte packets).
 Rio's goals are to (1) ensure that the act of reconfiguring never itself drops a buffered packet and (2) provide clear, predictable rules for how in-flight traffic is handled.
 
-[juniper]: https://www.juniper.net/documentation/en_US/junos/topics/concept/cos-qfx-series-overview.html
+[juniper]: https://networkingdocs.hpe.com/documentation/us/en/software/junos/traffic-mgmt-qfx/topics/concept/cos-qfx-series-overview.html
 [cumulus]: https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-43/Layer-1-and-Switch-Ports/Buffer-and-Queue-Management
 [tofino]: https://community.intel.com/t/dynamic-queue-assignment-and-scheduling-in-tofino-is-runtime-modification-possible/128492
 
@@ -39,11 +39,10 @@ with bursts of hundreds per minute.
 These changes come as tenants deploy, delete or migrate their services, and a scheduling policy that isolates tenants must rapidly add and remove arms to keep up with this churn.
 
 Some systems reconfigure the network automatically in response to network telemetry.
-For example, [ElasticSwitch][] changes rate allocation on every server 60 times a second;
+For example, [ElasticSwitch][] reallocates rates on every server every 15 ms;
 [Loom][] updates its rate limiters whenever a VM or a flow starts or stops;
 and [PicNIC][] reacts to broken isolation within a millisecond.
 These closed-loop approaches to reconfiguration raise the stakes for any disruptive changes.
-[TODO: I took a look at the ElasticSwitch paper and couldn't find anything that was 60 Hz... is there any chance that it's an interval of 60 ms (the "GP period"), which is about 17 Hz? --AS]
 
 [Open: Zhiyuan's citations on how often switch policies change.]
 
@@ -59,19 +58,32 @@ most require a sequence of atomic edits.
 Indeed, one of our key theses is that many transitions _cannot_ be efficiently made atomic, and we will clarify this premise in the introduction.
 If arbitrary atomic transitions are infeasible, the next best thing is to rigorously define what happens in the time between the old policy and the new policy—and this is what Rio provides (Theorem 6.1).
 
-Reviewer C also critiques our planner's simple "fallback" approach to implementing arbitrary transitions, in which old packets under the old policy take priority over new packets (illustrated in Figure 1).
-This is a good point: we placed too much emphasis on this specific example.
-We will clarify that this is only one possible edit sequence; that different applications may prefer different reconfiguration strategies; and that Rio supports a wide variety.
+Reviewer C also critiques the transition in our running example (Figure 1), in which old packets under the old policy take priority over new packets.
+This is a good point: we were trying to explain a very specific case, which now feels like an overall prescription or restriction.
+We will clarify that this is merely one possible edit sequence; that different applications may prefer different reconfiguration strategies; and that Rio supports a wide variety (demonstrated next).
 
-The example in Figure 1 gives old packets priority because a new subtree takes over the flows of a running subtree, and the old subtree must drain before it can be removed.
-Many other changes do not replace a running subtree.
-Reweighting a subtree or adding a fresh arm, for example, affects every packet that arrives after the edit and gives old packets no particular priority.
-In general, a change can usually be orchestrated in more than one way, and these ways have different trade-offs.
-For instance, in Section 8 we compare replacing the whole tree with replacing only the Gmail leaf, and the two treat Zoom very differently.
+Many changes give the operator real choices.
+Suppose one tenant leaves as another arrives, so the operator asks to move from `Strict(hi: zoom, lo: gmail)` to `Strict(hi: zoom, lo: spotify)`.
+In each of the following routes, Rio quiesces Gmail so that it admits no new packets, waits for its backlog to drain, and then removes it.
+The routes differ in the intermediate policy that is in force while Gmail drains.
+We write `gmail_q` as a reminder that `gmail` is quiesced.
+
+- `Strict(hi: zoom, lo: gmail_q)`. Spotify traffic is dropped until Gmail is drained and removed. Then Spotify is added at the correct slot.
+- `Strict(hi: zoom, lo: gmail_q, lower: spotify)`. Spotify is served at once, but yields to the Gmail backlog.
+- `Strict(hi: zoom, mid: spotify, lo: gmail_q)`. Spotify takes priority, and the Gmail backlog drains on spare capacity.
+
+In the last two routes, a final edit moves Spotify to the `lo` priority that the operator asked for.
+The last route answers Reviewer C's concern directly: _new traffic takes precedence over the old backlog from its very first packet_.
+Every intermediate policy is something the operator can write down, and the three routes trade Spotify's delay against the backlog's delay.
+
+The specific case illustrated in Figure 1, where a new subtree takes over a flow that still has a backlog, does benefit from draining old packets before new ones.
+The alternative is to move that backlog, and Section 8 shows that this stalls the scheduler in proportion to the backlog's size.
 
 [TODO: I worry that our reviewers will not find the first sentence in the paragraph above convincing. It says, "because we are replacing Gmail with RR[Gmail, Spotify], we _must_ drain the old Gmail packets first." But the reviewer is trying to say: "but I don't want to drain the old Gmail packets first! I would like to smoothly transition from Gmail to RR[Gmail, Spotify] such that, the first time a Spotify packet arrives, it immediately starts doing a round-robin thing with the old Gmail packets. So the fact that you _must_ drain the old Gmail packets is exactly what I am complaining about!"
 
 I don't believe we can give this reviewer what they want. Maybe I'm wrong? But I think what they want requires a costly copy of the Gmail packets between PEs, which is not something we support. (Right?) So that's too bad. But the next best thing would be to think of anything we _can_ do, to transition between P1 and P2 in Figure 1, that is at all different from what our default transition does. This would help make the case that there are multiple options, and Rio supports all the options.]
+
+[Adrian, I tried to think of a different way to transition from Figure 1's p1 to Figure 1's p2, but I failed. That is why I invented a new source and target and showed three ways to transition between them. It is not as delightful a rebuttal as it could have been, but it is the next best thing. The truth is that Figure 1's p1-to-p2 transition is a hand-picked example that really only works with the Replace idiom. The only agency the operator has there is choosing how deep in the tree to apply Replace, and we know that deeper is better. In the current treatment, I concede briefly that giving precedence to old packets is sometimes the right move: see the paragraph that begins "The specific case illustrated in Figure 1". --AM]
 
 ## Baselines and comparison to related work (Reviews C, D and F)
 
