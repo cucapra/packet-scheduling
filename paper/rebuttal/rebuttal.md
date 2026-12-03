@@ -85,12 +85,6 @@ Every intermediate policy is something the operator can understand, and the trad
 The specific case illustrated in Figure 1, where a new subtree takes over a flow that still has a backlog, does benefit from draining old packets before new ones.
 The alternative is to move that backlog, and Section 8 shows that this stalls the scheduler in proportion to the backlog's size.
 
-[TODO: I worry that our reviewers will not find the first sentence in the paragraph above convincing. It says, "because we are replacing Gmail with RR[Gmail, Spotify], we _must_ drain the old Gmail packets first." But the reviewer is trying to say: "but I don't want to drain the old Gmail packets first! I would like to smoothly transition from Gmail to RR[Gmail, Spotify] such that, the first time a Spotify packet arrives, it immediately starts doing a round-robin thing with the old Gmail packets. So the fact that you _must_ drain the old Gmail packets is exactly what I am complaining about!"
-
-I don't believe we can give this reviewer what they want. Maybe I'm wrong? But I think what they want requires a costly copy of the Gmail packets between PEs, which is not something we support. (Right?) So that's too bad. But the next best thing would be to think of anything we _can_ do, to transition between P1 and P2 in Figure 1, that is at all different from what our default transition does. This would help make the case that there are multiple options, and Rio supports all the options.]
-
-[Adrian, I tried to think of a different way to transition from Figure 1's p1 to Figure 1's p2, but I failed. That is why I invented a new source and target and showed three ways to transition between them. It is not as delightful a rebuttal as it could have been, but it is the next best thing. The truth is that Figure 1's p1-to-p2 transition is a hand-picked example that really only works with the Replace idiom. The only agency the operator has there is choosing how deep in the tree to apply Replace, and we know that deeper is better. In the current treatment, I concede briefly that giving precedence to old packets is sometimes the right move: see the paragraph that begins "The specific case illustrated in Figure 1". --AM]
-
 ## Baselines and comparison to related work (Reviews C, D and F)
 
 To our knowledge, we are the first to tackle the problem of reconfiguring a live PIFO tree, so there is no existing system to compare against head-to-head.
