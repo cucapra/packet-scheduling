@@ -150,71 +150,103 @@ We do not expect reviewers to read beyond this point.
 
 > However, the paper provides little quantitative results showing the severity of these problems in practice.
 
-[TK: C3. Point to "Strengthening the motivation" above.]
+Please see "Strengthening the motivation" above.
 
 > Specifically, unlike consistent forwarding updates, where transient inconsistencies can cause forwarding loops, black holes, and reachability violations, inconsistent scheduling updates primarily affect packet departure order, bandwidth allocation, and queueing latency. They occur over a short period and are not that severe. Modern switches process packets at nanosecond timescales and operate at terabit-per-second rates.
 
-[TK: C4 and C5. Point to "Strengthening the motivation" above.]
+Some specifics to bear in mind, in addition to our replies above:
+
+- Today's scheduling changes do not happen at nanosecond timescales, e.g., reprogramming a Tofino switch interrupts traffic for up to 50 ms, and even Barefoot's optimized update path interrupts it for up to 31 ms.
+- Rio brings a change down to the nanosecond scale: it installs the change described in Section 2 in 28 cycles (Table 2).
 
 > How long does the chaotic period actually last? How many packets and flows are affected?
 
-[TK: C6. Point to "Strengthening the motivation" above.]
+To our knowledge, no one has measured the chaotic period itself, since today's switches do not define their behavior during a change.
+The outages we know of last up to 50 ms on Tofino, and at 1 Tb/s a single millisecond affects up to 80,000 full-sized packets.
 
 > How frequently do operators perform structural scheduling policy updates?
 
-[TK: C7. Point to the reconfiguration-frequency part of "Strengthening the motivation" above.]
+Please see "Strengthening the motivation" above.
 
 > What are the implications for application-level performance?
 
-[TK: C8.]
+One serious implication is for tenant isolation.
+In a real deployment, the tenants that share a scheduler may compete with each other and may not trust each other.
+The scheduler is a key part of the mechanism that keeps them isolated.
+
+In our running example, the change (adding Spotify) is meant not to affect Zoom at all.
+Under stop-the-world, Zoom's peak delay is a function of the length of the stop: we chose a generous stop of 1024 cycles, so Zoom's peak delay is 1050 cycles; a more realistic stop of 50 ms would cause a noticeable lag for Zoom.
+Crucially, _Zoom may belong to one tenant who has paid top dollar for better priority_ and _Gmail and Spotify may belong to a competing tenant_.
+So the competing tenant's change costs the Zoom tenant significant lag.
+Under Rio, Zoom's peak delay stays at 23 cycles.
+
+[Adrian, please look at the reply above. It answers with a tenant-isolation argument built on Table 2. Should we also make the stop-length point above the fold, in "Baselines and comparison to related work"? There, it would explain why the stop-the-world numbers in Table 2 look small: they _scale with the stop_, and we chose a super generous stop length.]
 
 > The proposed consistency semantics are not justified. Rio defines atomicity, completeness, and non-disruption as desirable properties of policy edits, but it is unclear whether these properties align with practical scheduling objectives. For example, when an operator reconfigures a scheduler to avoid performance isolation, preserving the scheduling decisions of previously buffered packets may be counterproductive.
 
-[TK: C9 and C10. Section 2 above defends atomicity; this reply should also justify completeness and non-disruption, and point to section 2 for C10.]
+Atomicity tells the operator which policy is in force at every step (Theorem 6.1).
+Completeness means any policy can be reached without stopping the world.
+Non-disruption means the act of editing never drops, reorders, or re-ranks a buffered packet, so it adds no artifacts of its own to the schedule.
+To the reviewer's example: the operator _can_ put new traffic ahead of the old backlog, as the third strategy in "Transitions as sequences of atomic edits" above shows.
 
 > The atomicity of individual edits does not guarantee desirable end-to-end policy transitions. As shown in Figure 1, Rio introduces intermediate policies that prioritize previously buffered packets over newly arriving packets, potentially violating the bandwidth allocation and latency objectives of the target policy.
 
-[TK: C11 and C12. Point to "Transitions as sequences of atomic edits" above.]
+Please see "Transitions as sequences of atomic edits" above.
 
 > The completion of a transition also depends on draining affected subtrees, which may take arbitrarily long under certain scheduling disciplines.
 
-[TK: C13.]
+This is true: Rio guarantees safety (each edit is atomic and non-disruptive), but not liveness, as we admit in Section 7.2.
+
+[Adrian, I am itching to make a stronger thesis-level claim here, that _no one can guarantee liveness_. The problem is that it requires me to explain Appendix A.4 here (where we argue that removing a subtree that still holds packets is ill-advised). It is a bit tricky, because the reviewers are not required to read the appendices. What are your thoughts? --AM]
 
 > It would be good to discuss how Rio handles concurrent or overlapping reconfig. requets, explore the trade-offs between consistency and responsiveness, etc.
 
-[TK: C14 and C15. Point to the overlapping-requests experiment offered in the evaluation section above.]
+These are excellent follow-on ideas, and we hope to explore them in future work.
+In particular, handling overlapping requests would let the operator abort a transition that is taking too long.
+The three strategies in "Transitions as sequences of atomic edits" above already offer one such trade-off between consistency and responsiveness.
 
 > The architectural complexity of Rio is unknown. ... Rio makes nontrivial modifications to the PIFO architecture (which have not been realized yet).
 
-[TK: hardware cost and feasibility, C16 to C20.]
+We implemented Rio's modifications in SpinalHDL on an existing open-source PIFO, and synthesized them for a Xilinx FPGA (Section 8).
+Sections 7.3 and 7.4 and Table 3 detail the costs that the reviewer is concerned about.
+
+[Open: Zhiyuan, the reviewer also asks what happens when there is no spare PIFO capacity for the survivor. What should we say?]
 
 > The weak baseline makes Rio's performance advantages largely expected
 
-[TK: C21. Point to "Baselines and comparison to related work" above.]
+Please see "Baselines and comparison to related work" above.
 
 > the chaotic reconfiguration behavior motivating the paper is not evaluated.
 
-[TK: C22. Say why we do not measure the chaos itself: it has no defined behavior to measure, which is the point. Point to section 1 and to the drop-and-recover experiment offered in section 4.]
+The first experiment offered in "Scale and realism of the evaluation" above would explore this, and we look forward to adding it to the paper.
+The _policy_ in force during that experiment will still be impossible to explain, but we will at least be able to measure how long the chaos lasts and which flows are affected the most.
 
 > Without more competitive baselines, it is unclear whether the benefits stem from strong consistency or simply avoiding scheduler suspension.
 
-[TK: C23. Point to the root-level replace paragraph of "Baselines and comparison to related work" above.]
+Please see "Baselines and comparison to related work" above.
 
 > The synthetic workloads and simple policy transitions provide limited insight into realistic deployment scenarios.
 
-[TK: C24. Point to "Scale and realism of the evaluation" above.]
-
 > Please the impact of transient scheduling inconsistencies under realistic workloads
 
-[TK: C25a. Point to "Scale and realism of the evaluation" above.]
+Please see "Scale and realism of the evaluation" above.
 
 > demonstrate when and why strong consistency is necessary.
 
-[TK: C25b. Point to section 1's argument that today's drops and chaos are scheduling decisions made implicitly, and that Rio makes them explicit.]
+Strong consistency matters whenever the operator needs to know how traffic is treated during a change, for example to keep tenants isolated (see our reply on application-level performance).
+Today's alternatives—drops, recirculation, or undefined behavior—are each a tacit scheduling decision, and Rio makes that decision explicit.
 
 > Please discuss the feasibility of implementing Rio's architecture, especially (a) how to build PIFO and (2) how to build Rio atop.
 
-[TK: C26a, C26b.]
+(a) [Sivaraman et al.][pifo] designed PIFO hardware for a 64-port, 10 Gb/s switch and synthesized it at 1 GHz in 16 nm, with under 4% area overhead.
+Our implementation builds on their open-source PIFO code.
+
+(b) Section 7 adds two mechanisms to a PIFO tree: double-buffered tables with a delay-aligned commit, and the survivor link.
+Sections 7.3 and 7.4 and Table 3 give their costs.
+
+[Adrian, the replies I've drafted above feel like they just restate the paper. Are you seeing anything that I'm not seeing? Is the reviewer asking something a bit more intelligent than I think? --AM]
+
+[pifo]: https://doi.org/10.1145/2934872.2934899
 
 ### Review D
 
