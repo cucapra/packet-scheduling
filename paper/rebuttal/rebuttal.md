@@ -87,4 +87,25 @@ I don't believe we can give this reviewer what they want. Maybe I'm wrong? But I
 
 ## Baselines and comparison to related work (Reviews C, D and F)
 
+To our knowledge, we are the first to tackle the problem of reconfiguring a live PIFO tree, so there is no existing system to compare against head-to-head.
+Strong related work exists, but it leaves this problem open.
+[vPIFO][vpifo] names runtime updating as future work, and [QVISOR][qvisor] poses seamless switching between scheduling policies as an open question.
+
+Our stop-the-world baseline genuinely models the state of the art.
+As shown above, Juniper, Broadcom and Tofino switches all stop or disturb traffic while a scheduling change is installed, and our baseline does the same.
+Our baseline is generous in two ways:
+
+- It has an unbounded input queue, so it never drops a packet.
+- It stops for only 1024 cycles, about one microsecond. Real outages are tens of thousands of times longer: reprogramming a Tofino switch interrupts traffic for up to 50 ms ([Krude et al.][krude]), and even Barefoot's own optimized update path interrupts it for up to 31 ms ([Fast Refresh][fastrefresh]).
+
+Reviewer C asks whether Rio's advantage comes from consistency or simply from not pausing.
+Section 8 addresses this: our root-level replace baseline is just as consistent as Rio and never pauses the scheduler either.
+Under it, Zoom still sees a peak delay of 411 cycles, versus a peak delay of 23 cycles under Rio.
+So avoiding a pause is not enough, and the gain comes from confining the change to the subtree that needs it.
+
+[vpifo]: https://doi.org/10.1145/3651890.3672270
+[qvisor]: https://conferences.sigcomm.org/hotnets/2023/papers/hotnets23_alcoz.pdf
+[krude]: https://doi.org/10.1145/3359993.3366643
+[fastrefresh]: https://opennetworking.org/wp-content/uploads/2018/12/Tofino_Fast_Refresh.pdf
+
 ## Scale and realism of the evaluation (Reviews C, E and F)
