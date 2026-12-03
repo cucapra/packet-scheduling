@@ -199,7 +199,15 @@ The three strategies in "Transitions as sequences of atomic edits" above already
 We implemented Rio's modifications in SpinalHDL on an existing open-source PIFO, and synthesized them for a Xilinx FPGA (Section 8).
 Sections 7.3 and 7.4 and Table 3 detail the costs that the reviewer is concerned about.
 
-[Open: Zhiyuan, the reviewer also asks what happens when there is no spare PIFO capacity for the survivor. What should we say?]
+> It is unclear how the design accommodates policy changes when hardware resources are nearly exhausted
+
+A survivor never runs a level out of PIFO capacity.
+Like any new subtree, its PIFOs share the capacity of the PE that hosts its level (Section 7.1).
+By well-formedness (Section 5.1), each level holds one entry for each packet buffered below it, so a level cannot fill up unless the level above it has.
+Replacement using the designated survivor link does need spare per-node state and table entries, but only for the subtree being replaced.
+So that spare state stays small when each replacement is made as deep in the tree as possible.
+
+[Zhiyuan, please confirm that the last two sentences above are accurate: during a transition, the old and new subtrees both hold per-node state and table entries until `Undesignate` reclaims the old one.]
 
 > The weak baseline makes Rio's performance advantages largely expected
 
