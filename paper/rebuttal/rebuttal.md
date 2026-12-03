@@ -2,7 +2,10 @@
 
 Lines tagged "Open" need more discussion.
 
-We thank the reviewers for their careful reading.
+We thank the reviewers for their incisive and thought-provoking reviews.
+They have led us to plan a new experiment, E5, described in "Scale and realism of the evaluation" below, which we believe will make the paper substantially stronger and dispel a common concern.
+We therefore ask the committee to consider accepting the paper with major revisions, so that the reviewers can see the experiment and the revised paper.
+
 We first address the four concerns that several reviews share.
 Beyond the word limit, we then reply to Reviews C, D, E and F in turn.
 
@@ -129,17 +132,13 @@ We will rewrite the paragraph to clarify.
 Reviewers C and E also ask for larger and more realistic experiments.
 PIFO trees have not yet reached commercial switches, so there are no production traces of a PIFO tree being reconfigured, and synthetic workloads let us control the backlog and isolate the transition.
 We could run much larger trees, but they would repeat the scaling result: Rio's cost follows the change, not the tree.
-An experiment is worth adding when it tests something new.
-We have two ideas of that kind, and would be happy to add them to the paper:
+An experiment is worth adding when it tests something new, and we propose one such experiment as the centerpiece of a major revision.
 
-- A stop-the-world baseline with finite buffers that drops packets during the stop, paired with senders that run congestion control and retransmit packets. This models what many would see as the natural alternative to Rio, and it would measure what a drop really costs in delay and throughput.
-- An experiment in which a new change request arrives while an earlier transition is still in flight. Rio does not yet address this case, so the experiment would show where it falls short and would motivate a future-work section on overlapping requests.
-
-We will also report delays in microseconds, with tail latency, alongside cycle counts.
-
-[Adrian, a worry about the first idea. It will be tricky to build, since our simulator would need senders that run congestion control and retransmit. It may also... work really well: if congestion control recovers cheaply from short stops, the baseline could beat Rio on raw performance, which would be awkward. The philosophical point stands either way, since dropping packets and letting congestion control take over is _still a scheduling decision_, and Rio's point is that such decisions should be explicit and not implicit. Is it wise to offer this experiment anyway? --AM]
-
-[Adrian, a second question: is the second idea wise in terms of sales? Scientifically I like it: it is honest, and it points to clear future work. It also answers Reviewer C's question about overlapping requests. But it does put a weakness of Rio on display. --AM]
+_E5: stop the world, drop, and recover._
+This would be the paper's fifth experiment.
+We will add a stop-the-world baseline with finite buffers that drops packets during the stop, paired with senders that run congestion control and retransmit packets.
+This models what many would see as the natural alternative to Rio.
+The "policy" in force during the recovery would be impossible to specify, but it would still be interesting to study its costs in peak delay and throughput.
 
 ## Replies per reviewer
 
@@ -200,7 +199,11 @@ This is true: Rio guarantees safety (each edit is atomic and non-disruptive), bu
 
 These are excellent follow-on ideas, and we hope to explore them in future work.
 In particular, handling overlapping requests would let the operator abort a transition that is taking too long.
+We would be happy to add an experiment, E6, in which a new change request arrives while an earlier transition is still in flight.
+Rio does not yet address this case, so E6 would show where it falls short and would motivate a future-work section on overlapping requests.
 The three strategies in "Transitions as sequences of atomic edits" above already offer one such trade-off between consistency and responsiveness.
+
+[Adrian, a second question: is the second idea wise in terms of sales? Scientifically I like it: it is honest, and it points to clear future work. It also answers Reviewer C's question about overlapping requests. But it does put a weakness of Rio on display. --AM]
 
 > The architectural complexity of Rio is unknown. ... Rio makes nontrivial modifications to the PIFO architecture (which have not been realized yet).
 
@@ -215,8 +218,7 @@ Please see "Baselines and comparison to related work" above.
 
 > the chaotic reconfiguration behavior motivating the paper is not evaluated.
 
-The first experiment offered in "Scale and realism of the evaluation" above would explore this, and we look forward to adding it to the paper.
-The _policy_ in force during that experiment will still be impossible to explain, but we will at least be able to measure how long the chaos lasts and which flows are affected the most.
+Please see E5 in "Scale and realism of the evaluation" above.
 
 > Without more competitive baselines, it is unclear whether the benefits stem from strong consistency or simply avoiding scheduler suspension.
 
@@ -231,7 +233,7 @@ Please see "Scale and realism of the evaluation" above.
 > Please the impact of transient scheduling inconsistencies under realistic workloads and demonstrate when and why strong consistency is necessary.
 
 PIFO trees have not yet reached commercial switches, so there are no realistic traces of their reconfiguration to replay.
-"Scale and realism of the evaluation" above explains our synthetic workloads and offers two new experiments.
+"Scale and realism of the evaluation" above explains our synthetic workloads and proposes a new experiment, E5.
 
 Strong consistency matters whenever the operator needs to know how traffic is treated during a change, for example to keep tenants isolated (see our reply on application-level performance above).
 Today's alternatives—drops, recirculation, or undefined behavior—are each a tacit scheduling decision, and Rio makes that decision explicit.
@@ -311,7 +313,7 @@ Please see "Scale and realism of the evaluation" above.
 
 > Measure the consequences of finite buffering for stop-the-world and show how Rio addresses this problem.
 
-Please see the first experiment offered in "Scale and realism of the evaluation" above.
+Please see E5 in "Scale and realism of the evaluation" above.
 
 > Figure 8 reports packet delay, but only in cycles. Report time (in msec/microsec), along with tail latency, flow completion time, or deadline violations for latency-sensitive traffic.
 
