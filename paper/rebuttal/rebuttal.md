@@ -199,11 +199,9 @@ This is true: Rio guarantees safety (each edit is atomic and non-disruptive), bu
 
 These are excellent follow-on ideas, and we hope to explore them in future work.
 In particular, handling overlapping requests would let the operator abort a transition that is taking too long.
-We would be happy to add an experiment, E6, in which a new change request arrives while an earlier transition is still in flight.
-Rio does not yet address this case, so E6 would show where it falls short and would motivate a future-work section on overlapping requests.
+Rio does not yet handle overlapping requests.
+To be fully clear about this limitation, we would be happy to add an experiment, E6, in which a new request arrives while an earlier transition is still in flight, and to show where Rio falls short.
 The three strategies in "Transitions as sequences of atomic edits" above already offer one such trade-off between consistency and responsiveness.
-
-[Adrian, a second question: is the second idea wise in terms of sales? Scientifically I like it: it is honest, and it points to clear future work. It also answers Reviewer C's question about overlapping requests. But it does put a weakness of Rio on display. --AM]
 
 > The architectural complexity of Rio is unknown. ... Rio makes nontrivial modifications to the PIFO architecture (which have not been realized yet).
 
