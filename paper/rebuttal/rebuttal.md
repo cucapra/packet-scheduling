@@ -279,43 +279,57 @@ Among the systems we discuss, FlexCore reconfigures a running switch program wit
 
 > The evaluation is limited, as it only analyzes the 3 flows presented in the example section 2
 
-[TK: E8. Point to "Scale and realism of the evaluation" above.]
+Please see "Scale and realism of the evaluation" above.
 
 > The writing is sometimes difficult to follow.
 
-[TK: E15.]
+We will revise the writing, starting with the passages that the reviewer points out.
 
 > It would be good to introduce the concept of PIFO trees more before diving into the example in section 2 that needs PIFO trees.
 
-[TK: E4.]
+We will introduce PIFO trees before the example in Section 2.
 
 > From the introduction and the example in section 2, it is also unclear why the 2-step transition is needed.
 
-[TK: E5a, E5b and E6.]
+A single step would have to move the Gmail backlog into the new subtree, so its cost would grow with the backlog.
+Section 8 measures two alternatives: they stall the scheduler for about 1 and 3 cycles per buffered packet, while Rio does not stall it at all.
+At the largest backlog we tested, 341 packets, that is a stall of about 340 or 1010 cycles.
+We will explain this further in Section 2.
 
 > For a spotify stream, how many packets would have to be lost to account for a negative user experience. Similarly, for gmail, wouldn't a retry after the new policy is in place suffice?
 
-[TK: E7 and E16.]
+The answer depends on the application, and we do not claim a number.
+The larger harm falls on traffic that is meant to be unaffected.
+Under stop-the-world, Zoom's delay grows with the length of the stop, and a realistic stop of 50 ms would create noticeable lag on a Zoom call.
+This is unacceptable because Zoom may belong to a different tenant than the tenant who runs Gmail and seeks to add Spotify.
+A Gmail retry would recover Gmail's packets, but it cannot undo the lag imposed on the Zoom tenant.
 
 > However, the other experiments are not providing a clear intuition of how the system performs at scale, and the cycles metric that is used does not give a clear intuition about how this relates to end-to-end application performance.
 
-[TK: E9 and E10. Point to "Scale and realism of the evaluation" above.]
+Please see "Scale and realism of the evaluation" above.
 
 > Measure the consequences of finite buffering for stop-the-world and show how Rio addresses this problem.
 
-[TK: E11. Point to the first experiment offered in "Scale and realism of the evaluation" above.]
+Please see the first experiment offered in "Scale and realism of the evaluation" above.
 
 > Figure 8 reports packet delay, but only in cycles. Report time (in msec/microsec), along with tail latency, flow completion time, or deadline violations for latency-sensitive traffic.
 
-[TK: E12. Point to the promise to report microseconds and tail latency in "Scale and realism of the evaluation" above.]
+We will report delays in microseconds, with tail latency, alongside cycle counts.
 
 > Evaluate more complex, or if possible, realistic sequences of policy changes. Show a scenario in which tenants arrive and depart, weights change, and traffic is reorganized through several successive policies.
 
-[TK: E13. Point to the multi-edit experiment in "Scale and realism of the evaluation" above.]
+Our fourth experiment (Section 8) makes such a change in one request: it reweights two tenants, admits four tenants, and retires one tenant.
+Please see "Scale and realism of the evaluation" above.
 
 > Specifically, the Scaling in the size of the tree paragraph is very difficult to follow. What is the point of this experiment? How does the size of the tree impact the application performance?
 
-[TK: E14 and E17. Point to the scaling paragraph of "Scale and realism of the evaluation" above.]
+The point of this experiment is to show that the cost of a change under Rio depends on the size of the _change_, not the size of the _tree_.
+Trees in deployment can be large, so this is a real strength of Rio's design.
+
+The experiment fixes one change—admitting a new tenant at the root—and makes that change on trees of 4 to 64 flows.
+Rio installs the change in 21 instructions, and stays at exactly 21 instructions on every tree.
+Both baselines grow by more than an order of magnitude, because they reinstall every tenant, whether the change is meant to affect it or not.
+Traffic sees the same pattern: under Rio, an untouched flow sees at most a few tens of cycles of added delay even in the 64-flow tree, while whole-tree prefill costs it hundreds of cycles, and more as the tree grows.
 
 ### Review F
 
