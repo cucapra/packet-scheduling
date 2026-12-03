@@ -55,22 +55,24 @@ These closed-loop approaches to reconfiguration raise the stakes for any disrupt
 
 ## Transitions as sequences of atomic edits (Reviews C and F)
 
-_Why transitions are sequences of atomic edits._
-The reviewers point out that a transition made of several edits is not atomic as a whole.
-Indeed, one of our key theses is that many transitions _cannot_ be atomic, and we will make this clear in the introduction.
-Prior work on packet schedulers has not grappled with this problem, and our contention is that orchestrating a series of atomic edits (as Rio does) is the right way forward.
-Because each edit is atomic, the operator can read off the policy in force at every step (Theorem 6.1).
+Some reviews correctly note that Rio does not attempt to atomically transition between any two policies;
+most require a sequence of atomic edits.
+Indeed, one of our key theses is that many transitions _cannot_ be efficiently made atomic, and we will clarify this premise in the introduction.
+If arbitrary atomic transitions are infeasible, the next best thing is to rigorously define what happens in the time between the old policy and the new policy—and this is what Rio provides (Theorem 6.1).
 
-_Whether old packets should come first._
-Reviewer C asks whether favoring old packets is the right intermediate behavior.
-There are in fact many options, and our running example merely showed one of them.
-That example gives old packets priority because a new subtree takes over the flows of a running subtree, and the old subtree must drain before it can be removed.
+Reviewer C also critiques our planner's simple "fallback" approach to implementing arbitrary transitions, in which old packets under the old policy take priority over new packets (illustrated in Figure 1).
+This is a good point: we placed too much emphasis on this specific example.
+We will clarify that this is only one possible edit sequence; that different applications may prefer different reconfiguration strategies; and that Rio supports a wide variety.
+
+The example in Figure 1 gives old packets priority because a new subtree takes over the flows of a running subtree, and the old subtree must drain before it can be removed.
 Many other changes do not replace a running subtree.
 Reweighting a subtree or adding a fresh arm, for example, affects every packet that arrives after the edit and gives old packets no particular priority.
 In general, a change can usually be orchestrated in more than one way, and these ways have different trade-offs.
 For instance, in Section 8 we compare replacing the whole tree with replacing only the Gmail leaf, and the two treat Zoom very differently.
-What Rio requires is only that every intermediate policy be one the operator can write down.
-We see the paper as a first step into this space of transitions.
+
+[TODO: I worry that our reviewers will not find the first sentence in the paragraph above convincing. It says, "because we are replacing Gmail with RR[Gmail, Spotify], we *must* drain the old Gmail packets first." But the reviewer is trying to say: "but I don't want to drain the old Gmail packets first! I would like to smoothly transition from Gmail to RR[Gmail, Spotify] such that, the first time a Spotify packet arrives, it immediately starts doing a round-robin thing with the old Gmail packets. So the fact that you *must* drain the old Gmail packets is exactly what I am complaining about!"
+
+I don't believe we can give this reviewer what they want. Maybe I'm wrong? But I think what they want requires a costly copy of the Gmail packets between PEs, which is not something we support. (Right?) So that's too bad. But the next best thing would be to think of anything we *can* do, to transition between P1 and P2 in Figure 1, that is at all different from what our default transition does. This would help make the case that there are multiple options, and Rio supports all the options.]
 
 ## Baselines and comparison to related work (Reviews C, D and F)
 
