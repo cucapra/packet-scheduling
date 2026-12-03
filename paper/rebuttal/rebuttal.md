@@ -148,38 +148,6 @@ We do not expect reviewers to read beyond this point.
 
 ### Review C
 
-> The architectural complexity of Rio is unknown. ... Rio makes nontrivial modifications to the PIFO architecture (which have not been realized yet).
-
-[TK: hardware cost and feasibility, C16 to C20.]
-
-> Please discuss the feasibility of implementing Rio's architecture, especially (a) how to build PIFO and (2) how to build Rio atop.
-
-[TK: C26a, C26b.]
-
-> The completion of a transition also depends on draining affected subtrees, which may take arbitrarily long under certain scheduling disciplines.
-
-[TK: C13.]
-
-> It would be good to discuss how Rio handles concurrent or overlapping reconfig. requets, explore the trade-offs between consistency and responsiveness, etc.
-
-[TK: C14 and C15. Point to the overlapping-requests experiment offered in the evaluation section above.]
-
-> The proposed consistency semantics are not justified. Rio defines atomicity, completeness, and non-disruption as desirable properties of policy edits, but it is unclear whether these properties align with practical scheduling objectives. For example, when an operator reconfigures a scheduler to avoid performance isolation, preserving the scheduling decisions of previously buffered packets may be counterproductive.
-
-[TK: C9 and C10. Section 2 above defends atomicity; this reply should also justify completeness and non-disruption, and point to section 2 for C10.]
-
-> What are the implications for application-level performance?
-
-[TK: C8.]
-
-> the chaotic reconfiguration behavior motivating the paper is not evaluated.
-
-[TK: C22. Say why we do not measure the chaos itself: it has no defined behavior to measure, which is the point. Point to section 1 and to the drop-and-recover experiment offered in section 4.]
-
-> demonstrate when and why strong consistency is necessary.
-
-[TK: C25b. Point to section 1's argument that today's drops and chaos are scheduling decisions made implicitly, and that Rio makes them explicit.]
-
 > However, the paper provides little quantitative results showing the severity of these problems in practice.
 
 [TK: C3. Point to "Strengthening the motivation" above.]
@@ -196,13 +164,37 @@ We do not expect reviewers to read beyond this point.
 
 [TK: C7. Point to the reconfiguration-frequency part of "Strengthening the motivation" above.]
 
+> What are the implications for application-level performance?
+
+[TK: C8.]
+
+> The proposed consistency semantics are not justified. Rio defines atomicity, completeness, and non-disruption as desirable properties of policy edits, but it is unclear whether these properties align with practical scheduling objectives. For example, when an operator reconfigures a scheduler to avoid performance isolation, preserving the scheduling decisions of previously buffered packets may be counterproductive.
+
+[TK: C9 and C10. Section 2 above defends atomicity; this reply should also justify completeness and non-disruption, and point to section 2 for C10.]
+
 > The atomicity of individual edits does not guarantee desirable end-to-end policy transitions. As shown in Figure 1, Rio introduces intermediate policies that prioritize previously buffered packets over newly arriving packets, potentially violating the bandwidth allocation and latency objectives of the target policy.
 
 [TK: C11 and C12. Point to "Transitions as sequences of atomic edits" above.]
 
+> The completion of a transition also depends on draining affected subtrees, which may take arbitrarily long under certain scheduling disciplines.
+
+[TK: C13.]
+
+> It would be good to discuss how Rio handles concurrent or overlapping reconfig. requets, explore the trade-offs between consistency and responsiveness, etc.
+
+[TK: C14 and C15. Point to the overlapping-requests experiment offered in the evaluation section above.]
+
+> The architectural complexity of Rio is unknown. ... Rio makes nontrivial modifications to the PIFO architecture (which have not been realized yet).
+
+[TK: hardware cost and feasibility, C16 to C20.]
+
 > The weak baseline makes Rio's performance advantages largely expected
 
 [TK: C21. Point to "Baselines and comparison to related work" above.]
+
+> the chaotic reconfiguration behavior motivating the paper is not evaluated.
+
+[TK: C22. Say why we do not measure the chaos itself: it has no defined behavior to measure, which is the point. Point to section 1 and to the drop-and-recover experiment offered in section 4.]
 
 > Without more competitive baselines, it is unclear whether the benefits stem from strong consistency or simply avoiding scheduler suspension.
 
@@ -215,6 +207,14 @@ We do not expect reviewers to read beyond this point.
 > Please the impact of transient scheduling inconsistencies under realistic workloads
 
 [TK: C25a. Point to "Scale and realism of the evaluation" above.]
+
+> demonstrate when and why strong consistency is necessary.
+
+[TK: C25b. Point to section 1's argument that today's drops and chaos are scheduling decisions made implicitly, and that Rio makes them explicit.]
+
+> Please discuss the feasibility of implementing Rio's architecture, especially (a) how to build PIFO and (2) how to build Rio atop.
+
+[TK: C26a, C26b.]
 
 ### Review D
 
@@ -240,6 +240,14 @@ We do not expect reviewers to read beyond this point.
 
 ### Review E
 
+> The evaluation is limited, as it only analyzes the 3 flows presented in the example section 2
+
+[TK: E8. Point to "Scale and realism of the evaluation" above.]
+
+> The writing is sometimes difficult to follow.
+
+[TK: E15.]
+
 > It would be good to introduce the concept of PIFO trees more before diving into the example in section 2 that needs PIFO trees.
 
 [TK: E4.]
@@ -251,10 +259,6 @@ We do not expect reviewers to read beyond this point.
 > For a spotify stream, how many packets would have to be lost to account for a negative user experience. Similarly, for gmail, wouldn't a retry after the new policy is in place suffice?
 
 [TK: E7 and E16.]
-
-> The evaluation is limited, as it only analyzes the 3 flows presented in the example section 2
-
-[TK: E8. Point to "Scale and realism of the evaluation" above.]
 
 > However, the other experiments are not providing a clear intuition of how the system performs at scale, and the cycles metric that is used does not give a clear intuition about how this relates to end-to-end application performance.
 
@@ -276,27 +280,15 @@ We do not expect reviewers to read beyond this point.
 
 [TK: E14 and E17. Point to the scaling paragraph of "Scale and realism of the evaluation" above.]
 
-> The writing is sometimes difficult to follow.
-
-[TK: E15.]
-
 ### Review F
-
-> Are there edits you considered but rejected because they could not be atomic?
-
-[TK: F6 and F12.]
-
-> Do you think there are _fundamental_ barriers to _overall_ policy updates that are both atomic and efficient?
-
-[TK: F13.]
-
-> The evaluation shows graphs for gmail/zoom throughout the first experiment, but not for spotify--- what does the graph for spotify show?
-
-[TK: F14, in words.]
 
 > Each policy edit is atomic, but the overall policy change in not atomic--- a packet may be scheduled based on some (arbitrary?) partway transformed policy. I would have liked this to be more clear in the introduction, I was slightly confused/had to figure this out while reading Section 2. This does also seem like a limitation of the approach, although perhaps a necessary one for practical (efficiency) reasons.
 
 [TK: F4a, F4b and F5. Point to "Transitions as sequences of atomic edits" above.]
+
+> Are there edits you considered but rejected because they could not be atomic?
+
+[TK: F6 and F12.]
 
 > The evaluation seems limited. The first two of the four experiments involve a fairly simple artifical example, the latter two seem a bit more interesting, but are described only briefly. From the descriptions, it is still not clear to me how realistic/real world the latter two experiements are.
 
@@ -317,6 +309,14 @@ We do not expect reviewers to read beyond this point.
 > Figure 7 and Figure 8 are hard to read in black and white
 
 [TK: F11.]
+
+> Do you think there are _fundamental_ barriers to _overall_ policy updates that are both atomic and efficient?
+
+[TK: F13.]
+
+> The evaluation shows graphs for gmail/zoom throughout the first experiment, but not for spotify--- what does the graph for spotify show?
+
+[TK: F14, in words.]
 
 ### Reviews A and B
 
