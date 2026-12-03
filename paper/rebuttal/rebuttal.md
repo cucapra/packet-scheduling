@@ -16,14 +16,20 @@ that scheduler reconfigurations can be both disruptive and frequent, so understa
 We sketch those arguments here.
 
 _How changes are made today, and what they cost._
-Commercial switches change their schedulers from the control plane, and the change disturbs traffic.
-The control plane is also slow relative to the hardware that schedules packets [1].
-A change drops packets on Juniper switches [2], restarts the switching daemon on Broadcom switches running Cumulus Linux [3], and, on Tofino, is advised only once traffic has stopped [1].
-Even a short glitch of one millisecond causes about 80,000 full-size packets (assuming 1 Tb/s and 1500-byte packets) to be scheduled by a chaotic and inexplicable policy.
-A scheduling policy often enforces isolation between tenants, so such a glitch can break a promise made to a tenant.
-Reprogramming the P4 pipelines was once just as disruptive, and FlexCore made it live [4].
-Rio aims to do the same for the scheduler.
-Rio's results (Section 8), which show fast installation and an intermediate policy that the operator can understand, should be read with these costs in mind.
+In commercial switches, reconfiguring the packet scheduling policy typically entails traffic disruptions.
+The impacts may not be as dire as forwarding loops or black holes, but they are nontrivial:
+
+* In Juniper switches, [a scheduling policy change causes dropped packets][juniper]. [TODO: I can't quite find the smoking gun behind that link... is it there? --AS]
+* On on Broadcom switches running Cumulus Linux, [reconfiguration requires restarting the switching daemon][cumulus].
+* Advice on Tofino suggests that, while run-time configuration is possible, ["as long as these queues have packets in them the effects can be quite unpredictable"][tofino]; it is safer to make queuing changes only when traffic is not flowing.
+
+PIFO-tree-based schedulers are not yet commercially available, but the architecture does not intrinsically prevent packet drops on reconfiguration.
+Even a short glitch of one millisecond would drop about 80,000 full-size packets (assuming 1 Tb/s and 1500-byte packets).
+Rio's goals are to (1) avoid dropping packets and (2) provide clear, predictable rules for how in-flight traffic is handled.
+
+[juniper]: https://www.juniper.net/documentation/en_US/junos/topics/concept/cos-qfx-series-overview.html
+[cumulus]: https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-43/Layer-1-and-Switch-Ports/Buffer-and-Queue-Management
+[tofino]: https://community.intel.com/t/dynamic-queue-assignment-and-scheduling-in-tofino-is-runtime-modification-possible/128492
 
 _How often changes are needed._
 Reconfiguration is already frequent in deployed cluster and switches.
