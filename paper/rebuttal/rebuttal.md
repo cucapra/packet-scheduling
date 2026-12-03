@@ -25,7 +25,7 @@ The impacts may not be as dire as forwarding loops or black holes, but they are 
 
 PIFO-tree-based schedulers are not yet commercially available, but the architecture does not intrinsically prevent packet drops on reconfiguration.
 Even a short glitch of one millisecond could drop up to 80,000 full-size packets (assuming 1 Tb/s and 1500-byte packets).
-Rio's goals are to (1) avoid dropping packets and (2) provide clear, predictable rules for how in-flight traffic is handled.
+Rio's goals are to (1) ensure that the act of reconfiguring never itself drops a buffered packet and (2) provide clear, predictable rules for how in-flight traffic is handled.
 
 [juniper]: https://www.juniper.net/documentation/en_US/junos/topics/concept/cos-qfx-series-overview.html
 [cumulus]: https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-43/Layer-1-and-Switch-Ports/Buffer-and-Queue-Management
