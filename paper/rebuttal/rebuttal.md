@@ -4,6 +4,7 @@ Lines tagged "Open" need more discussion.
 
 We thank the reviewers for their careful reading.
 We first address the four concerns that several reviews share.
+Beyond the word limit, we then reply to Reviews C, D, E and F in turn.
 
 ## Strengthening the motivation (Reviews C and E)
 
@@ -140,11 +141,7 @@ We will also report delays in microseconds, with tail latency, alongside cycle c
 
 [Adrian, a second question: is the second idea wise in terms of sales? Scientifically I like it: it is honest, and it points to clear future work. It also answers Reviewer C's question about overlapping requests. But it does put a weakness of Rio on display. --AM]
 
-## Below the fold
-
-[Per-review responses in quote-and-reply form, following Adrian's guide. Replies are not drafted yet. Point numbers in the placeholders refer to `review-summary.md`. --AM]
-
-We do not expect reviewers to read beyond this point.
+## Replies per reviewer
 
 ### Review C
 
@@ -227,13 +224,16 @@ Please see "Baselines and comparison to related work" above.
 
 > The synthetic workloads and simple policy transitions provide limited insight into realistic deployment scenarios.
 
-> Please the impact of transient scheduling inconsistencies under realistic workloads
-
 Please see "Scale and realism of the evaluation" above.
 
-> demonstrate when and why strong consistency is necessary.
+#### Questions to be addressed in the author response
 
-Strong consistency matters whenever the operator needs to know how traffic is treated during a change, for example to keep tenants isolated (see our reply on application-level performance).
+> Please the impact of transient scheduling inconsistencies under realistic workloads and demonstrate when and why strong consistency is necessary.
+
+PIFO trees have not yet reached commercial switches, so there are no realistic traces of their reconfiguration to replay.
+"Scale and realism of the evaluation" above explains our synthetic workloads and offers two new experiments.
+
+Strong consistency matters whenever the operator needs to know how traffic is treated during a change, for example to keep tenants isolated (see our reply on application-level performance above).
 Today's alternatives—drops, recirculation, or undefined behavior—are each a tacit scheduling decision, and Rio makes that decision explicit.
 
 > Please discuss the feasibility of implementing Rio's architecture, especially (a) how to build PIFO and (2) how to build Rio atop.
@@ -262,7 +262,8 @@ We will also move more of Appendix A into the main body, as space allows.
 > The paper doesn't outline its major contributions. As an outsider, I wasn't sure if the tree formalism/language is based on prior work or whether it's introduced in this work.
 
 We will add an explicit list of contributions to the introduction.
-The PIFO tree model is adapted from Mohan et al. (Section 5.1), and the policy language is a formal core of vPIFO's (Section 9).
+PIFO trees, and hardware to run them, are the work of [Sivaraman et al.][pifo], and the formal model we use is adapted from [Mohan et al.][mohan] (Section 5.1).
+Our policy language is a formal core of the language of [vPIFO][vpifo], one of the many designs that have since extended PIFO trees (Section 9).
 The edits, their semantics and proofs, the planner, and the hardware extensions are new.
 We will also define each term where it first appears.
 
@@ -338,17 +339,6 @@ Traffic sees the same pattern: under Rio, an untouched flow sees at most a few t
 Please see "Transitions as sequences of atomic edits" above.
 We will make this clear in the introduction.
 
-> Are there edits you considered but rejected because they could not be atomic?
-
-Yes, two:
-
-- Deleting a subtree that still holds packets.
-  We explored this, and it is a bad idea in a PIFO tree: the deletion is not just limited to the dropped packets but also makes an implicit scheduling decision about the surviving packets.
-  Appendix A.4 discusses this at length, and we would be happy to promote that discussion into the main paper.
-- Inserting a node above a live subtree.
-  We ruled this out because it would move every buffered packet in the live subtree, which is expensive in a PIFO tree setting: the hardware maps each level of the tree to its own PE (Section 7.1), so this change would require a massive movement of buffered packets (Section 7.4).
-  `Designate` and `Undesignate` exist to avoid that movement.
-
 > The evaluation seems limited. The first two of the four experiments involve a fairly simple artifical example, the latter two seem a bit more interesting, but are described only briefly. From the descriptions, it is still not clear to me how realistic/real world the latter two experiements are.
 
 Please see "Scale and realism of the evaluation" above.
@@ -375,10 +365,27 @@ We will credit this rich line of work clearly in the introduction, alongside an 
 
 We will add distinct marker shapes to Figures 7 and 8.
 
-> Do you think there are _fundamental_ barriers to _overall_ policy updates that are both atomic and efficient?
+#### Questions to be addressed in the author response
+
+> Are there edits you considered but rejected because they could not be atomic?
+
+Yes, two:
+
+- Deleting a subtree that still holds packets.
+  We explored this, and it is a bad idea in a PIFO tree because the deletion is not just limited to the dropped packets but also makes an implicit scheduling decision about the surviving packets.
+  Appendix A.4 discusses this at length, and we would be happy to promote that discussion into the main paper.
+- Inserting a new node above a live subtree.
+  We ruled this out because it would move every buffered packet in the live subtree, which is expensive in a PIFO tree setting: the hardware maps each level of the tree to its own PE (Section 7.1), so this change would require a massive movement of buffered packets (Section 7.4).
+  `Designate` and `Undesignate` exist to avoid that movement.
+
+> How large of a concern are unwanted/unpredicted "intermediate stages" when translating from one policy to another? Do you think there are _fundamental_ barriers to _overall_ policy updates that are both atomic and efficient?
+
+Unwanted intermediate stages are a modest concern, because none of them comes as a surprise.
+The planner proposes the whole sequence of edits, and the operator can read the whole plan (every intermediate policy, and every guard it waits on) and then accept or reject the plan before it begins to run (Section 6.4).
+An operator who prefers other intermediate policies can also write the sequence of edits directly (Section 2).
 
 Yes, we believe there are fundamental barriers.
-"Transitions as sequences of atomic edits" above, and our reply on rejected edits above, give the details.
+"Transitions as sequences of atomic edits" above, and our answer to the previous question, give the details.
 
 > The evaluation shows graphs for gmail/zoom throughout the first experiment, but not for spotify--- what does the graph for spotify show?
 
@@ -386,7 +393,3 @@ We have the data, and we will add the panel.
 Spotify's peak delay is 709 cycles under Rio, 714 cycles under root-level replace, and 1606 cycles under stop-the-world.
 Its median delay is 45, 43 and 1256 cycles respectively.
 Under both replace mechanisms, Spotify's earliest packets wait in the new subtree while the old Gmail backlog drains ahead of them, as the transitional policy of Figure 1 dictates.
-
-### Reviews A and B
-
-[A one-line thank-you each. Raise with Adrian.]
