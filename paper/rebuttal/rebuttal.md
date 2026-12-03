@@ -180,6 +180,42 @@ We do not expect reviewers to read beyond this point.
 
 [TK: C25b. Point to section 1's argument that today's drops and chaos are scheduling decisions made implicitly, and that Rio makes them explicit.]
 
+> However, the paper provides little quantitative results showing the severity of these problems in practice.
+
+[TK: C3. Point to "Strengthening the motivation" above.]
+
+> Specifically, unlike consistent forwarding updates, where transient inconsistencies can cause forwarding loops, black holes, and reachability violations, inconsistent scheduling updates primarily affect packet departure order, bandwidth allocation, and queueing latency. They occur over a short period and are not that severe. Modern switches process packets at nanosecond timescales and operate at terabit-per-second rates.
+
+[TK: C4 and C5. Point to "Strengthening the motivation" above.]
+
+> How long does the chaotic period actually last? How many packets and flows are affected?
+
+[TK: C6. Point to "Strengthening the motivation" above.]
+
+> How frequently do operators perform structural scheduling policy updates?
+
+[TK: C7. Point to the reconfiguration-frequency part of "Strengthening the motivation" above.]
+
+> The atomicity of individual edits does not guarantee desirable end-to-end policy transitions. As shown in Figure 1, Rio introduces intermediate policies that prioritize previously buffered packets over newly arriving packets, potentially violating the bandwidth allocation and latency objectives of the target policy.
+
+[TK: C11 and C12. Point to "Transitions as sequences of atomic edits" above.]
+
+> The weak baseline makes Rio's performance advantages largely expected
+
+[TK: C21. Point to "Baselines and comparison to related work" above.]
+
+> Without more competitive baselines, it is unclear whether the benefits stem from strong consistency or simply avoiding scheduler suspension.
+
+[TK: C23. Point to the root-level replace paragraph of "Baselines and comparison to related work" above.]
+
+> The synthetic workloads and simple policy transitions provide limited insight into realistic deployment scenarios.
+
+[TK: C24. Point to "Scale and realism of the evaluation" above.]
+
+> Please the impact of transient scheduling inconsistencies under realistic workloads
+
+[TK: C25a. Point to "Scale and realism of the evaluation" above.]
+
 ### Review D
 
 > The paper is poorly organized. The formalism and language and language and abstract parts are presented first. The concrete--the hardware, an ISA, the bottom up pieces is presented afterwards.
@@ -193,6 +229,10 @@ We do not expect reviewers to read beyond this point.
 > The paper doesn't outline its major contributions. As an outsider, I wasn't sure if the tree formalism/language is based on prior work or whether it's introduced in this work.
 
 [TK: D6a, D6b and D7.]
+
+> The evaluation does not contain any comparison to related work. E.g. can we define scheduling policies and changes in any competing system and evaluate them head-to-head?
+
+[TK: D8 and D12. Point to "Baselines and comparison to related work" above.]
 
 > 1106: what are the delay characteristics of related work?
 
@@ -212,6 +252,30 @@ We do not expect reviewers to read beyond this point.
 
 [TK: E7 and E16.]
 
+> The evaluation is limited, as it only analyzes the 3 flows presented in the example section 2
+
+[TK: E8. Point to "Scale and realism of the evaluation" above.]
+
+> However, the other experiments are not providing a clear intuition of how the system performs at scale, and the cycles metric that is used does not give a clear intuition about how this relates to end-to-end application performance.
+
+[TK: E9 and E10. Point to "Scale and realism of the evaluation" above.]
+
+> Measure the consequences of finite buffering for stop-the-world and show how Rio addresses this problem.
+
+[TK: E11. Point to the first experiment offered in "Scale and realism of the evaluation" above.]
+
+> Figure 8 reports packet delay, but only in cycles. Report time (in msec/microsec), along with tail latency, flow completion time, or deadline violations for latency-sensitive traffic.
+
+[TK: E12. Point to the promise to report microseconds and tail latency in "Scale and realism of the evaluation" above.]
+
+> Evaluate more complex, or if possible, realistic sequences of policy changes. Show a scenario in which tenants arrive and depart, weights change, and traffic is reorganized through several successive policies.
+
+[TK: E13. Point to the multi-edit experiment in "Scale and realism of the evaluation" above.]
+
+> Specifically, the Scaling in the size of the tree paragraph is very difficult to follow. What is the point of this experiment? How does the size of the tree impact the application performance?
+
+[TK: E14 and E17. Point to the scaling paragraph of "Scale and realism of the evaluation" above.]
+
 > The writing is sometimes difficult to follow.
 
 [TK: E15.]
@@ -229,6 +293,22 @@ We do not expect reviewers to read beyond this point.
 > The evaluation shows graphs for gmail/zoom throughout the first experiment, but not for spotify--- what does the graph for spotify show?
 
 [TK: F14, in words.]
+
+> Each policy edit is atomic, but the overall policy change in not atomic--- a packet may be scheduled based on some (arbitrary?) partway transformed policy. I would have liked this to be more clear in the introduction, I was slightly confused/had to figure this out while reading Section 2. This does also seem like a limitation of the approach, although perhaps a necessary one for practical (efficiency) reasons.
+
+[TK: F4a, F4b and F5. Point to "Transitions as sequences of atomic edits" above.]
+
+> The evaluation seems limited. The first two of the four experiments involve a fairly simple artifical example, the latter two seem a bit more interesting, but are described only briefly. From the descriptions, it is still not clear to me how realistic/real world the latter two experiements are.
+
+[TK: F7. Point to "Scale and realism of the evaluation" above.]
+
+> The baselines used are designed by the authors, it would be more convincing to see a comparison to related work (for instance [25]) in the evaluation.
+
+[TK: F8. Point to "Baselines and comparison to related work" above.]
+
+> It's not clear to me how much the evaluation stresses the transition planner, or if it even uses/involves all six possible edits.
+
+[TK: F9. Point to the sentence on all six edits in "Scale and realism of the evaluation" above. Open: how to answer the planner half.]
 
 > The introduction seems to frame the formalism of PIFO trees as a contribution, however, this is (I think fairly directly) a summary of existing work.
 
