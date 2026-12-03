@@ -252,23 +252,28 @@ Sections 7.3 and 7.4 and Table 3 give their costs.
 
 > The paper is poorly organized. The formalism and language and language and abstract parts are presented first. The concrete--the hardware, an ISA, the bottom up pieces is presented afterwards.
 
-[TK: D4 and D10. Adrian suggests going along with the reorganization.]
+We will move the hardware and its ISA (Section 7) ahead of the formalism, so that the formal model abstracts over a concrete design.
 
 > The formalism in the main paper is just a shell of the real thing, without enough detail to judge its value.
 
-[TK: D5 and D9.]
+We will make the grammar at line 428 complete.
+We will also move more of Appendix A into the main body, as space allows.
 
 > The paper doesn't outline its major contributions. As an outsider, I wasn't sure if the tree formalism/language is based on prior work or whether it's introduced in this work.
 
-[TK: D6a, D6b and D7.]
+We will add an explicit list of contributions to the introduction.
+The PIFO tree model is adapted from Mohan et al. (Section 5.1), and the policy language is a formal core of vPIFO's (Section 9).
+The edits, their semantics and proofs, the planner, and the hardware extensions are new.
+We will also define each term where it first appears.
 
 > The evaluation does not contain any comparison to related work. E.g. can we define scheduling policies and changes in any competing system and evaluate them head-to-head?
 
-[TK: D8 and D12. Point to "Baselines and comparison to related work" above.]
+Please see "Baselines and comparison to related work" above.
 
 > 1106: what are the delay characteristics of related work?
 
-[TK: D11. Point back to the vendor evidence in the motivation section above.]
+Please see "Strengthening the motivation" and "Baselines and comparison to related work" above, which give the delays of today's switches.
+Among the systems we discuss, FlexCore reconfigures a running switch program without disruption in about half a second (Section 8).
 
 ### Review E
 
