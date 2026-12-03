@@ -31,15 +31,27 @@ Rio's goals are to (1) avoid dropping packets and (2) provide clear, predictable
 [cumulus]: https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-43/Layer-1-and-Switch-Ports/Buffer-and-Queue-Management
 [tofino]: https://community.intel.com/t/dynamic-queue-assignment-and-scheduling-in-tofino-is-runtime-modification-possible/128492
 
-_How often changes are needed._
-Reconfiguration is already frequent in deployed cluster and switches.
-Public cloud networks, e.g., Azure Ananta[5] load balancer reported about 12,000 virtual-IP configuration changes per day in a 1,000-node cluster,
-with bursts of hundreds per minute as VM changes.
-Many of these changes can be requested automatically in software, in response to telemetry or to events in the network,
-e.g., ElasticSwitch changes rate allocation on every server 60 times a second,
-showing frequent reconfiguration beyond human network managers' requests.
-Loom updates its rate limiters whenever a VM or a flow starts or stops, and PicNIC reacts to broken isolation within a millisecond.
-Open: Zhiyuan's citations on how often switch policies change.
+_Reconfiguration frequency._
+We plan to focus the paper's motivation on practical scenarios where reconfiguration is frequent.
+Public cloud networks are an example:
+[the Azure Ananta load balancer][ananta] reported about 12,000 virtual-IP configuration changes per day in a 1,000-node cluster,
+with bursts of hundreds per minute.
+Scheduling policies must reflect these changes.
+
+Some systems reconfigure the network automatically in response to network telemetry.
+For example, [ElasticSwitch][] changes rate allocation on every server 60 times a second;
+[Loom][] updates its rate limiters whenever a VM or a flow starts or stops;
+and [PicNIC][] reacts to broken isolation within a millisecond.
+These closed-loop approaches to reconfiguration raise the stakes for any disruptive changes.
+[TODO: I took a look at the ElasticSwitch paper and couldn't find anything that was 60 Hz... is there any chance that it's an interval of 60 ms (the "GP period"), which is about 17 Hz? --AS]
+
+[Open: Zhiyuan's citations on how often switch policies change.]
+
+[flexcore]: https://www.usenix.org/system/files/nsdi22-paper-xing.pdf
+[ananta]: https://dl.acm.org/doi/10.1145/2534169.2486026
+[elasticswitch]: https://research.google/pubs/elasticswitch-practical-work-conserving-bandwidth-guarantees-for-cloud-computing/
+[loom]: https://www.usenix.org/system/files/nsdi19-stephens.pdf
+[picnic]: https://dl.acm.org/doi/10.1145/3341302.3342093
 
 ## Transitions as sequences of atomic edits (Reviews C and F)
 
