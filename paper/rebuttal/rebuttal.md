@@ -4,7 +4,6 @@ We believe it will make the paper substantially stronger and dispel a common con
 We ask the committee to consider accepting the paper with major revisions.
 
 We first address the concerns that several reviews share, and then reply to individual reviewers in full.
-Those answers exceed the word limit, so feel free to skip them.
 
 ## Evaluating Rio under realistic traffic (Reviews C, E, and F)
 
@@ -16,7 +15,7 @@ _E5: application traces through stop, drop, and recover._
 We will replay application-level traces through a network stack whose senders run congestion control and retransmit packets.
 We will compare Rio against a stop-the-world baseline with finite buffers that drops packets during the stop.
 This models what many would see as the natural alternative to Rio.
-The "policy" in force during the recovery would be impossible to specify, but it would still be interesting to study its costs in peak delay and throughput.
+This experiment would evaluate the application-level effects of scheduler reconfiguration, including its costs in peak delay and throughput.
 
 ## Strengthening the motivation (Reviews C and E)
 
@@ -35,7 +34,7 @@ The harm is less dire than a forwarding loop or a black hole, but it is nontrivi
 
 PIFO-tree-based schedulers are not yet commercially available, but the architecture does not intrinsically prevent packet drops on reconfiguration.
 Even a one-millisecond glitch could drop up to 80,000 full-size packets (assuming 1 Tb/s and 1500-byte packets); reported outages on Tofino last up to 50 ms ([Krude et al.][krude]).
-Rio's goals are to ensure that reconfiguration never disrupts a buffered packet, and to provide clear rules for how in-flight traffic is handled.
+Rio's goals are to ensure that the act of reconfiguring never itself disrupts a buffered packet, and to provide clear rules for how in-flight traffic is handled.
 
 _Reconfiguration frequency._
 We will focus the paper's motivation on practical scenarios where reconfiguration is frequent.
@@ -53,7 +52,7 @@ Reviewers note that Rio cannot always atomically transition between any two poli
 many require a sequence of atomic edits.
 We will clarify a key thesis in the introduction:
 that many transitions _cannot_ be efficiently made atomic.
-The next best thing is to rigorously define what happens in the time between the old policy and the new policy—which Rio provides.
+The next best thing is to rigorously define what happens in the time between the old policy and the new policy—which Rio provides (Theorem 6.1).
 
 Reviewer C also critiques the transition in Figure 1, in which old packets under the old policy take priority over new packets.
 This is a good point: the example shows one specific case, but it reads like a general rule.
@@ -62,18 +61,19 @@ Our individual reply to Reviewer C below shows an example.
 
 ## Baselines and comparison to related work (Reviews C, D, and F)
 
-To our knowledge, we are the first to tackle the problem of reconfiguring a live PIFO tree.
+To our knowledge, we are the first to tackle the problem of reconfiguring a live PIFO tree, so there is no system to compare against head-to-head.
 Strong related work exists, but it leaves this problem open (Section 9):
 e.g., [vPIFO][vpifo] names runtime updating as future work, and [QVISOR][qvisor] poses seamless policy switching as an open question.
 
-Our stop-the-world baseline genuinely models the state of the art.
-As shown above, many commercial switches stop or disturb traffic during scheduling reconfiguration; our baseline does the same.
+Our stop-the-world baseline genuinely models the state of the art: many commercial switches stop or disturb traffic during scheduling reconfiguration.
 Our baseline is generous in two ways: (1) its input queue is unbounded, and (2) it stops for only 1024 cycles (about one microsecond), compared to ~50 ms as reported above.
 
 Reviewer C also asks whether Rio's advantage comes from consistency or simply from not pausing; the paper's second baseline, root-level replace (Section 8), addresses this.
 We explain further in our reply to Reviewer C below.
 
 ## Replies per reviewer
+
+These replies exceed the word limit, so please feel free to skip them.
 
 ### Review C
 
