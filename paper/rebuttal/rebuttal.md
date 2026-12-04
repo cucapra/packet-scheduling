@@ -84,7 +84,7 @@ Please see "Strengthening the motivation" above.
 
 > Specifically, unlike consistent forwarding updates, where transient inconsistencies can cause forwarding loops, black holes, and reachability violations, inconsistent scheduling updates primarily affect packet departure order, bandwidth allocation, and queueing latency. They occur over a short period and are not that severe. Modern switches process packets at nanosecond timescales and operate at terabit-per-second rates.
 
-Some specifics to bear in mind, in addition to our replies above:
+Two specifics, in addition to our replies above:
 
 - Today's scheduling changes do not happen at nanosecond timescales, e.g., reprogramming a Tofino switch interrupts traffic for up to 50 ms, and even Barefoot's own optimized update path, [Fast Refresh][fastrefresh], interrupts traffic for up to 31 ms.
 - Rio brings a change down to the nanosecond scale: it installs the change described in Section 2 in 28 cycles (Table 2).
@@ -149,7 +149,7 @@ These are excellent follow-on ideas, and we hope to explore them in future work.
 In particular, handling overlapping requests would let the operator abort a transition that is taking too long.
 Rio does not yet handle overlapping requests.
 To be fully clear about this limitation, we would be happy to add an experiment, E6, in which a new request arrives while an earlier transition is still in flight, and to show where Rio falls short.
-The three strategies in our reply on Figure 1 above already offer one such trade-off between consistency and responsiveness.
+Strategies S1, S2, and S3 above already offer one such trade-off between consistency and responsiveness.
 
 > The architectural complexity of Rio is unknown. ... Rio makes nontrivial modifications to the PIFO architecture (which have not been realized yet).
 
@@ -203,8 +203,7 @@ Today's alternatives—drops, recirculation, or undefined behavior—are each a 
 
 1. [Sivaraman et al.][pifo] designed PIFO hardware for a 64-port, 10 Gb/s switch and synthesized it at 1 GHz in 16 nm, with under 4% area overhead.
    Our implementation builds on their open-source PIFO code.
-2. Rio leaves the PIFOs and their performance unchanged, and adds double-buffered tables, a commit signal, and the survivor link around them.
-   We report the relevant numbers in Section 7.4, Section 8, and Table 3.
+2. We report the relevant numbers in Section 7.4, Section 8, and Table 3.
    In brief, Rio adds at most 3.2% more LUTs and 8.8% more flip-flops than the same design without it, the whole design uses at most 5.9% of the FPGA's BRAM, and the survivor link adds no cycles to dequeue.
 
 ### Review D
@@ -228,8 +227,6 @@ We will also define each term where it first appears.
 
 > The evaluation does not contain any comparison to related work. E.g. can we define scheduling policies and changes in any competing system and evaluate them head-to-head?
 
-Please see "Baselines and comparison to related work" above.
-
 > 1106: what are the delay characteristics of related work?
 
 Please see "Strengthening the motivation" and "Baselines and comparison to related work" above, which give the delays of today's switches.
@@ -238,6 +235,8 @@ Among the systems we discuss, FlexCore reconfigures a running switch program wit
 ### Review E
 
 > The evaluation is limited, as it only analyzes the 3 flows presented in the example section 2
+
+> Evaluate more complex, or if possible, realistic sequences of policy changes. Show a scenario in which tenants arrive and depart, weights change, and traffic is reorganized through several successive policies.
 
 The evaluation covers more than the three flows of Section 2: the scaling experiment grows the tree from 4 to 64 flows, and the multi-edit experiment reweights two tenants, admits four, and retires one in a fourteen-flow tree.
 Across the experiments, all six edits in our grammar (Section 4.2) are exercised.
@@ -269,10 +268,6 @@ A Gmail retry would recover Gmail's packets, but it cannot undo the lag imposed 
 > Measure the consequences of finite buffering for stop-the-world and show how Rio addresses this problem.
 
 Please see E5 in "Evaluating Rio under realistic traffic" above.
-
-> Evaluate more complex, or if possible, realistic sequences of policy changes. Show a scenario in which tenants arrive and depart, weights change, and traffic is reorganized through several successive policies.
-
-Our fourth experiment (Section 8) makes such a change in one request: it reweights two tenants, admits four tenants, and retires one tenant.
 
 > However, the other experiments are not providing a clear intuition of how the system performs at scale, and the cycles metric that is used does not give a clear intuition about how this relates to end-to-end application performance.
 
