@@ -1,31 +1,29 @@
 # ASPLOS '27 paper 2275: author response, draft
 
-Lines tagged "Open" need more discussion.
-
 We thank the reviewers for their incisive and thought-provoking reviews.
-They have led us to plan a new experiment, E5, described in "Scale and realism of the evaluation" below, which we believe will make the paper substantially stronger and dispel a common concern.
-We therefore ask the committee to consider accepting the paper with major revisions, so that the reviewers can see the experiment and the revised paper.
+They have led us to plan a new experiment, E5, described in "Scale and realism of the evaluation" below.
+We believe it will make the paper substantially stronger and dispel a common concern.
+We ask the committee to consider accepting the paper with major revisions.
 
-We first address the four concerns that several reviews share.
-Beyond the word limit, we then reply to Reviews C, D, E, and F in turn.
+We first address the concerns that several reviews share, and then reply to individual reviewers in full.
 
 ## Strengthening the motivation (Reviews C and E)
 
 Some reviews asked about the motivation for "live" scheduling-policy updates.
-To paraphrase the two main concerns:
-(1) it would be helpful to have empirical evidence that scheduler reconfiguration in the status quo is problematic; and
+Paraphrasing the two main concerns:
+(1) the paper would benefit from empirical evidence that scheduler reconfiguration in the status quo is problematic; and
 (2) even if reconfiguration is disruptive, it might be rare.
 Both are valid concerns, and we will strengthen the paper's argument on both counts:
 that scheduler reconfigurations can be both disruptive and frequent, so understanding and mitigating that disruption is important.
 We sketch those arguments here.
 
 _How changes are made today, and what they cost._
-In commercial switches, reconfiguring the packet scheduling policy typically entails traffic disruptions.
-The impacts may not be as dire as forwarding loops or black holes, but they are nontrivial:
+On commercial switches, changing the scheduling policy typically disrupts traffic.
+The harm is less dire than a forwarding loop or a black hole, but it is nontrivial:
 
 - In Juniper switches, [a class-of-service change drops packets][juniper].
 - On Broadcom switches running Cumulus Linux, [reconfiguration requires restarting the switching daemon][cumulus].
-- Advice on Tofino suggests that, while run-time configuration is possible, ["as long as these queues have packets in them the effects can be quite unpredictable"][tofino]; it is safer to make queuing changes only when traffic is not flowing.
+- On Tofino, run-time changes are possible, but ["as long as these queues have packets in them the effects can be quite unpredictable"][tofino], so it is safer to make queueing changes only when traffic is not flowing.
 
 PIFO-tree-based schedulers are not yet commercially available, but the architecture does not intrinsically prevent packet drops on reconfiguration.
 Even a one-millisecond glitch could drop up to 80,000 full-size packets (assuming 1 Tb/s and 1500-byte packets); note that reported outages on Tofino last up to 50 ms ([Krude et al.][krude]).
@@ -37,10 +35,9 @@ Rio's goals are to (1) ensure that the act of reconfiguring never itself disrupt
 
 _Reconfiguration frequency._
 We plan to focus the paper's motivation on practical scenarios where reconfiguration is frequent.
-Public cloud networks are an example:
-[the Azure Ananta load balancer][ananta] reported about 12,000 virtual-IP configuration changes per day in a 1,000-node cluster,
-with bursts of hundreds per minute.
-These changes come as tenants deploy, delete or migrate their services, and a scheduling policy that isolates tenants must rapidly add and remove arms to keep up with this churn.
+Consider public cloud networks:
+[the Azure Ananta load balancer][ananta] reported about 12,000 virtual-IP configuration changes per day in a 1,000-node cluster, with bursts of hundreds per minute.
+These changes come as tenants deploy, delete, or migrate their services, and a scheduling policy that isolates tenants must rapidly add and remove arms to keep up with this churn.
 
 Some systems reconfigure the network automatically in response to network telemetry.
 For example, [ElasticSwitch][] reallocates rates on every server every 15 ms;
@@ -61,8 +58,8 @@ Indeed, one of our key theses is that many transitions _cannot_ be efficiently m
 If arbitrary atomic transitions are infeasible, the next best thing is to rigorously define what happens in the time between the old policy and the new policy—and this is what Rio provides (Theorem 6.1).
 
 Reviewer C also critiques the transition in our running example (Figure 1), in which old packets under the old policy take priority over new packets.
-This is a good point: we were trying to explain a specific case, but it presently reads like an overall prescription or restriction.
-We will clarify that this is merely one possible edit sequence; that different applications may prefer different reconfiguration strategies; and that Rio supports a wide variety (demonstrated next).
+This is a good point: the example shows one specific case, but it reads like a general rule.
+We will clarify that it is one possible edit sequence among many, and that different applications may prefer different strategies, as the following example shows.
 
 Many changes give the operator a choice of strategies.
 Suppose one tenant leaves as another arrives, so the operator asks to move from `Strict(hi: zoom, lo: gmail)` to `Strict(hi: zoom, lo: spotify)`.
@@ -70,13 +67,13 @@ In each of the following strategies, Rio quiesces Gmail so that it admits no new
 The strategies differ in the intermediate policy that is in force while Gmail drains.
 We write `gmail_q` as a reminder that `gmail` is quiesced.
 
-- `Strict(hi: zoom, lo: gmail_q)`. Spotify traffic is dropped until Gmail is drained and removed. Then Spotify is added at the correct slot.
+- `Strict(hi: zoom, lo: gmail_q)`. Spotify traffic is dropped until Gmail is drained and removed, then Spotify is added at the correct slot.
 - `Strict(hi: zoom, lo: gmail_q, lower: spotify)`. Spotify is served at once, but yields to the Gmail backlog.
 - `Strict(hi: zoom, mid: spotify, lo: gmail_q)`. Spotify takes priority, and the Gmail backlog drains on spare capacity.
 
 In the last two strategies, a final edit moves Spotify to the `lo` priority that the operator asked for.
 The last strategy answers Reviewer C's concern directly: _new traffic takes precedence over the old backlog from its very first packet_.
-Every intermediate policy is something the operator can understand, and the trade-off among the three strategies is Spotify's delay versus the backlog's delay.
+Every intermediate policy is one the operator can understand, and the trade-off among the three strategies is Spotify's delay versus the backlog's delay.
 
 The specific case illustrated in Figure 1, where a new subtree takes over a flow that still has a backlog, does benefit from draining old packets before new ones.
 The alternative is to move that backlog, and Section 8 shows that this stalls the scheduler in proportion to the backlog's size.
@@ -88,14 +85,15 @@ Strong related work exists, but it leaves this problem open (Section 9).
 For example, [vPIFO][vpifo] names runtime updating as future work, and [QVISOR][qvisor] poses seamless switching between scheduling policies as an open question.
 
 Our stop-the-world baseline genuinely models the state of the art.
-As shown above, Juniper, Broadcom and Tofino switches all stop or disturb traffic while a scheduling change is installed, and our baseline does the same.
+As shown above, Juniper, Broadcom, and Tofino switches all stop or disturb traffic while a scheduling change is installed, and our baseline does the same.
 Our baseline is generous in two ways:
 
 - It has an unbounded input queue, so it never drops a packet.
-- It stops for only 1024 cycles, about one microsecond. Real outages are tens of thousands of times longer: reprogramming a Tofino switch interrupts traffic for up to 50 ms ([Krude et al.][krude]), and even Barefoot's own optimized update path interrupts it for up to 31 ms ([Fast Refresh][fastrefresh]).
+- It stops for only 1024 cycles, about one microsecond.
+  Real outages are tens of thousands of times longer: reprogramming a Tofino switch interrupts traffic for up to 50 ms ([Krude et al.][krude]), and even Barefoot's own optimized update path interrupts it for up to 31 ms ([Fast Refresh][fastrefresh]).
 
 Reviewer C asks whether Rio's advantage comes from consistency or simply from not pausing.
-We address this with our second baseline (Section 8).
+Our second baseline (Section 8) answers this.
 It is built from Rio's own mechanisms, so it is just as consistent as Rio and never pauses the scheduler either.
 But instead of confining the change to the smallest subtree, it replaces the whole tree at the root.
 Under this root-level replace baseline, Zoom still sees a peak delay of 411 cycles, versus a peak delay of 23 cycles under Rio.
@@ -115,17 +113,17 @@ We will make this clearer in the paper.
 
 Reviewer E also asks what the scaling experiment shows.
 It picks one change—admitting a new tenant at the root—and attempts that same change on trees of different sizes.
-The change happens to take Rio 21 instructions, and Rio stays at 21 as the tree grows, while both baselines grow by more than an order of magnitude because they reinstall every tenant.
-Trees in deployment can be large, so it is a strength of Rio's design that the cost of a change does not grow with the size of the tree.
+Rio happens to need 21 instructions to realize that change, and Rio stays at 21 on every tree.
+Both baselines reinstall every tenant, so their instruction counts grow with the tree, by more than an order of magnitude from the smallest tree to the largest.
+Trees in deployment can be large, so Rio's steady cost is a strength of its design.
 We will rewrite the paragraph to clarify.
 
 Reviewers C and E also ask for larger and more realistic experiments.
 PIFO trees have not yet reached commercial switches, so there are no production traces of a PIFO tree being reconfigured, and synthetic workloads let us control the backlog and isolate the transition.
-We could run much larger trees, but they would repeat the scaling result: Rio's cost follows the change, not the tree.
+Much larger trees would only repeat the scaling result: Rio's cost follows the change, not the tree.
 Instead, we propose one new experiment, E5, as the centerpiece of a major revision.
 
 _E5: stop the world, drop, and recover._
-This would be the paper's fifth experiment.
 We will replay application-level traces through a network stack whose senders run congestion control and retransmit packets.
 We will compare Rio against a stop-the-world baseline with finite buffers that drops packets during the stop.
 This models what many would see as the natural alternative to Rio.
