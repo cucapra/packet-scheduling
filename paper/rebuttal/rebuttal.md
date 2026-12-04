@@ -52,31 +52,16 @@ These closed-loop approaches to reconfiguration raise the stakes for any disrupt
 
 ## Transitions as sequences of atomic edits (Reviews C and F)
 
-Some reviews correctly note that Rio does not attempt to atomically transition between any two policies;
-most require a sequence of atomic edits.
-Indeed, one of our key theses is that many transitions _cannot_ be efficiently made atomic, and we will clarify this premise in the introduction.
+Reviewers note that Rio does not attempt to atomically transition between any two policies;
+many require a sequence of atomic edits.
+Indeed, one of our key theses is that many transitions _cannot_ be efficiently made atomic.
 If arbitrary atomic transitions are infeasible, the next best thing is to rigorously define what happens in the time between the old policy and the new policy—and this is what Rio provides (Theorem 6.1).
+We will clarify this premise in the introduction.
 
 Reviewer C also critiques the transition in our running example (Figure 1), in which old packets under the old policy take priority over new packets.
 This is a good point: the example shows one specific case, but it reads like a general rule.
-We will clarify that it is one possible edit sequence among many, and that different applications may prefer different strategies, as the following example shows.
-
-Many changes give the operator a choice of strategies.
-Suppose one tenant leaves as another arrives, so the operator asks to move from `Strict(hi: zoom, lo: gmail)` to `Strict(hi: zoom, lo: spotify)`.
-In each of the following strategies, Rio quiesces Gmail so that it admits no new packets, waits for its backlog to drain, and then removes it.
-The strategies differ in the intermediate policy that is in force while Gmail drains.
-We write `gmail_q` as a reminder that `gmail` is quiesced.
-
-- `Strict(hi: zoom, lo: gmail_q)`. Spotify traffic is dropped until Gmail is drained and removed, then Spotify is added at the correct slot.
-- `Strict(hi: zoom, lo: gmail_q, lower: spotify)`. Spotify is served at once, but yields to the Gmail backlog.
-- `Strict(hi: zoom, mid: spotify, lo: gmail_q)`. Spotify takes priority, and the Gmail backlog drains on spare capacity.
-
-In the last two strategies, a final edit moves Spotify to the `lo` priority that the operator asked for.
-The last strategy answers Reviewer C's concern directly: _new traffic takes precedence over the old backlog from its very first packet_.
-Every intermediate policy is one the operator can understand, and the trade-off among the three strategies is Spotify's delay versus the backlog's delay.
-
-The specific case illustrated in Figure 1, where a new subtree takes over a flow that still has a backlog, does benefit from draining old packets before new ones.
-The alternative is to move that backlog, and Section 8 shows that this stalls the scheduler in proportion to the backlog's size.
+We will clarify that it is one possible edit sequence among many, and that different applications may prefer different strategies.
+For the reviewers' benefit, we demonstrate this with a worked example in our individual reply to Reviewer C below.
 
 ## Baselines and comparison to related work (Reviews C, D, and F)
 
@@ -168,11 +153,28 @@ Under Rio, Zoom's peak delay after the change is requested is 23 cycles, which i
 Atomicity tells the operator which policy is in force at every step (Theorem 6.1).
 Completeness means any policy can be reached without stopping the world.
 Non-disruption means the act of editing never drops, reorders, or re-ranks a buffered packet, so it adds no artifacts of its own to the schedule.
-To the reviewer's example: the operator _can_ put new traffic ahead of the old backlog, as the third strategy in "Transitions as sequences of atomic edits" above shows.
+In the reviewer's example, the operator _can_ put new traffic ahead of the old backlog, as strategy S3 in our next reply shows.
 
 > The atomicity of individual edits does not guarantee desirable end-to-end policy transitions. As shown in Figure 1, Rio introduces intermediate policies that prioritize previously buffered packets over newly arriving packets, potentially violating the bandwidth allocation and latency objectives of the target policy.
 
-Please see "Transitions as sequences of atomic edits" above.
+While Figure 1 does prioritize previously buffered packets over newly arriving packets, many changes give the operator a choice of strategies.
+Suppose one tenant leaves as another arrives, so the operator asks to move from `Strict(hi: zoom, lo: gmail)` to `Strict(hi: zoom, lo: spotify)`.
+In each of the following strategies, Rio quiesces Gmail so that it admits no new packets, waits for its backlog to drain, and then removes it.
+The strategies differ in the intermediate policy that is in force while Gmail drains.
+We write `gmail_q` as a reminder that `gmail` is quiesced.
+
+- S1: `Strict(hi: zoom, lo: gmail_q)`. Spotify traffic is dropped until Gmail is drained and removed, then Spotify is added at the correct slot.
+- S2: `Strict(hi: zoom, lo: gmail_q, lower: spotify)`. Spotify is served at once, but yields to the Gmail backlog.
+- S3: `Strict(hi: zoom, mid: spotify, lo: gmail_q)`. Spotify takes priority, and the Gmail backlog drains on spare capacity.
+
+In S2 and S3, a final edit moves Spotify to the `lo` priority that the operator asked for.
+S3 answers the reviewer's concern directly: _new traffic takes precedence over the old backlog from its very first packet_.
+Every intermediate policy is one the operator can understand, and the trade-off among S1, S2, and S3 is Spotify's delay versus the backlog's delay.
+
+The specific case illustrated in Figure 1, where a new subtree takes over a flow that still has a backlog, does benefit from draining old packets before new ones.
+The alternative is to move that backlog, and Section 8 shows that this stalls the scheduler in proportion to the backlog's size.
+
+Please also see "Transitions as sequences of atomic edits" above.
 
 > The completion of a transition also depends on draining affected subtrees, which may take arbitrarily long under certain scheduling disciplines.
 
@@ -187,7 +189,7 @@ These are excellent follow-on ideas, and we hope to explore them in future work.
 In particular, handling overlapping requests would let the operator abort a transition that is taking too long.
 Rio does not yet handle overlapping requests.
 To be fully clear about this limitation, we would be happy to add an experiment, E6, in which a new request arrives while an earlier transition is still in flight, and to show where Rio falls short.
-The three strategies in "Transitions as sequences of atomic edits" above already offer one such trade-off between consistency and responsiveness.
+The three strategies in our reply on Figure 1 above already offer one such trade-off between consistency and responsiveness.
 
 > The architectural complexity of Rio is unknown. ... Rio makes nontrivial modifications to the PIFO architecture (which have not been realized yet).
 
