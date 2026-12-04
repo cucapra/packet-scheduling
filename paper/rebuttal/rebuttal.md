@@ -4,6 +4,7 @@ We believe it will make the paper substantially stronger and dispel a common con
 We ask the committee to consider accepting the paper with major revisions.
 
 We first address the concerns that several reviews share, and then reply to individual reviewers in full.
+Those answers exceed the word limit, so feel free to skip them.
 
 ## Evaluating Rio under realistic traffic (Reviews C, E, and F)
 
