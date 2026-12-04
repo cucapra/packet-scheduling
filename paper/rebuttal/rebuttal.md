@@ -5,6 +5,18 @@ We ask the committee to consider accepting the paper with major revisions.
 
 We first address the concerns that several reviews share, and then reply to individual reviewers in full.
 
+## Evaluating Rio under realistic traffic (Reviews C, E, and F)
+
+PIFO trees have not yet reached commercial switches, so there are no production traces of a PIFO tree being reconfigured, and synthetic workloads let us control the backlog and isolate the transition.
+Much larger trees would only repeat the scaling result: Rio's cost follows the change, not the tree.
+Instead, we propose one new experiment, E5, as the centerpiece of a major revision.
+
+_E5: application traces through stop, drop, and recover._
+We will replay application-level traces through a network stack whose senders run congestion control and retransmit packets.
+We will compare Rio against a stop-the-world baseline with finite buffers that drops packets during the stop.
+This models what many would see as the natural alternative to Rio.
+The "policy" in force during the recovery would be impossible to specify, but it would still be interesting to study its costs in peak delay and throughput.
+
 ## Strengthening the motivation (Reviews C and E)
 
 Paraphrasing the two main concerns about our motivation:
@@ -61,18 +73,6 @@ Our baseline is generous in two ways: (1) its input queue is unbounded, so it ne
 
 Reviewer C also asks whether Rio's advantage comes from consistency or simply from not pausing; the paper's second baseline, root-level replace (Section 8), addresses this.
 We explain further in our reply to Review C below.
-
-## Evaluating Rio under realistic traffic (Reviews C, E, and F)
-
-PIFO trees have not yet reached commercial switches, so there are no production traces of a PIFO tree being reconfigured, and synthetic workloads let us control the backlog and isolate the transition.
-Much larger trees would only repeat the scaling result: Rio's cost follows the change, not the tree.
-Instead, we propose one new experiment, E5, as the centerpiece of a major revision.
-
-_E5: application traces through stop, drop, and recover._
-We will replay application-level traces through a network stack whose senders run congestion control and retransmit packets.
-We will compare Rio against a stop-the-world baseline with finite buffers that drops packets during the stop.
-This models what many would see as the natural alternative to Rio.
-The "policy" in force during the recovery would be impossible to specify, but it would still be interesting to study its costs in peak delay and throughput.
 
 ## Replies per reviewer
 
