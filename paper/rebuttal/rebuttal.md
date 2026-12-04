@@ -21,56 +21,54 @@ The "policy" in force during the recovery would be impossible to specify, but it
 ## Strengthening the motivation (Reviews C and E)
 
 Paraphrasing the two main concerns about our motivation:
-(1) the paper would benefit from empirical evidence that scheduler reconfiguration in the status quo is problematic; and
-(2) even if reconfiguration is disruptive, it might be rare.
-Both are valid concerns, and we will strengthen the paper's argument on both counts, as follows.
+(1) we need evidence that scheduler reconfiguration in the status quo is problematic; and
+(2) reconfiguration might be rare.
+Both are valid concerns, and we will strengthen the paper's argument on both counts.
 
-_How changes are made today, and what they cost._
+_The status quo._
 On commercial switches, changing the scheduling policy typically disrupts traffic.
 The harm is less dire than a forwarding loop or a black hole, but it is nontrivial:
 
 - In Juniper switches, [a class-of-service change drops packets][juniper].
-- On Broadcom switches running Cumulus Linux, [reconfiguration requires restarting the switching daemon][cumulus].
-- On Tofino, run-time changes are possible, but ["as long as these queues have packets in them the effects can be quite unpredictable"][tofino], so it is safer to make queueing changes only when traffic is not flowing.
+- On Cumulus Linux, [reconfiguration requires restarting the switching daemon][cumulus].
+- On Tofino, run-time changes are possible, but ["as long as these queues have packets in them the effects can be quite unpredictable"][tofino].
 
 PIFO-tree-based schedulers are not yet commercially available, but the architecture does not intrinsically prevent packet drops on reconfiguration.
-Even a one-millisecond glitch could drop up to 80,000 full-size packets (assuming 1 Tb/s and 1500-byte packets); note that reported outages on Tofino last up to 50 ms ([Krude et al.][krude]).
-Rio's goals are to (1) ensure that the act of reconfiguring never itself disrupts a buffered packet and (2) provide clear, predictable rules for how in-flight traffic is handled.
+Even a one-millisecond glitch could drop up to 80,000 full-size packets (assuming 1 Tb/s and 1500-byte packets); reported outages on Tofino last up to 50 ms ([Krude et al.][krude]).
+Rio's goals are to ensure that reconfiguration never disrupts a buffered packet, and to provide clear rules for how in-flight traffic is handled.
 
-_How often changes happen._
-We plan to focus the paper's motivation on practical scenarios where reconfiguration is frequent.
-Consider public cloud networks:
-[the Azure Ananta load balancer][ananta] reported about 12,000 virtual-IP configuration changes per day in a 1,000-node cluster, with bursts of hundreds per minute.
-These changes come as tenants deploy, delete, or migrate their services, and a scheduling policy that isolates tenants must rapidly add and remove arms to keep up with this churn.
-
+_Reconfiguration frequency._
+We will focus the paper's motivation on practical scenarios where reconfiguration is frequent.
+Consider public clouds:
+[Azure's Ananta load balancer][ananta] reported 12,000 virtual-IP configuration changes per day in a 1,000-node cluster, with bursts of hundreds per minute.
+A scheduling policy that isolates tenants must rapidly adjust to keep up with this churn.
 Some systems reconfigure the network automatically in response to network telemetry.
 For example, [ElasticSwitch][] reallocates rates on every server every 15 ms;
 [Loom][] updates its rate limiters whenever a VM or a flow starts or stops;
 and [PicNIC][] reacts to broken isolation within a millisecond.
-These closed-loop approaches to reconfiguration raise the stakes for any disruptive changes.
 
 ## Transitions as sequences of atomic edits (Reviews C and F)
 
-Reviewers note that Rio does not attempt to atomically transition between any two policies;
+Reviewers note that Rio cannot always atomically transition between any two policies;
 many require a sequence of atomic edits.
-Indeed, one of our key theses is that many transitions _cannot_ be efficiently made atomic.
-If arbitrary atomic transitions are infeasible, the next best thing is to rigorously define what happens in the time between the old policy and the new policy—and this is what Rio provides (Theorem 6.1).
-We will clarify this premise in the introduction.
+We will clarify a key thesis in the introduction:
+that many transitions _cannot_ be efficiently made atomic.
+The next best thing is to rigorously define what happens in the time between the old policy and the new policy—which Rio provides.
 
-Reviewer C also critiques the transition in our running example (Figure 1), in which old packets under the old policy take priority over new packets.
+Reviewer C also critiques the transition in Figure 1, in which old packets under the old policy take priority over new packets.
 This is a good point: the example shows one specific case, but it reads like a general rule.
 We will clarify that it is one possible edit sequence among many, and that different applications may prefer different strategies.
-For the reviewers' benefit, we demonstrate this with a worked example in our individual reply to Reviewer C below.
+Our individual reply to Reviewer C below shows an example.
 
 ## Baselines and comparison to related work (Reviews C, D, and F)
 
-To our knowledge, we are the first to tackle the problem of reconfiguring a live PIFO tree, so there is no existing system to compare against head-to-head.
-Strong related work exists, but it leaves this problem open (Section 9).
-For example, [vPIFO][vpifo] names runtime updating as future work, and [QVISOR][qvisor] poses seamless switching between scheduling policies as an open question.
+To our knowledge, we are the first to tackle the problem of reconfiguring a live PIFO tree.
+Strong related work exists, but it leaves this problem open (Section 9):
+e.g., [vPIFO][vpifo] names runtime updating as future work, and [QVISOR][qvisor] poses seamless policy switching as an open question.
 
 Our stop-the-world baseline genuinely models the state of the art.
-As shown above, Juniper, Broadcom, and Tofino switches all stop or disturb traffic while a scheduling change is installed, and our baseline does the same.
-Our baseline is generous in two ways: (1) its input queue is unbounded, so it never drops a packet, and (2) it stops for only 1024 cycles, about one microsecond, far less than the 50 ms outages reported above.
+As shown above, many commercial switches stop or disturb traffic during scheduling reconfiguration; our baseline does the same.
+Our baseline is generous in two ways: (1) its input queue is unbounded, and (2) it stops for only 1024 cycles (about one microsecond), compared to ~50 ms as reported above.
 
 Reviewer C also asks whether Rio's advantage comes from consistency or simply from not pausing; the paper's second baseline, root-level replace (Section 8), addresses this.
 We explain further in our reply to Reviewer C below.
