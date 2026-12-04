@@ -83,19 +83,6 @@ We explain further in our reply to Review C below.
 
 ## Scale and realism of the evaluation (Reviews C, E, and F)
 
-Reviewer E notes that the evaluation seems to cover only the three flows of Section 2.
-It covers more: the scaling experiment grows the tree from 4 to 64 flows, and the multi-edit experiment reweights two tenants, admits four, and retires one in a fourteen-flow tree.
-Across the experiments, all six edits in our grammar (Section 4.2) are exercised.
-We will make this clearer in the paper.
-
-Reviewer E also asks what the scaling experiment shows.
-It picks one change—admitting a new tenant at the root—and attempts that same change on trees of different sizes.
-Rio happens to need 21 instructions to realize that change, and Rio stays at 21 on every tree.
-Both baselines reinstall every tenant, so their instruction counts grow with the tree, by more than an order of magnitude from the smallest tree to the largest.
-Trees in deployment can be large, so Rio's steady cost is a strength of its design.
-We will rewrite the paragraph to clarify.
-
-Reviewers C and E also ask for larger and more realistic experiments.
 PIFO trees have not yet reached commercial switches, so there are no production traces of a PIFO tree being reconfigured, and synthetic workloads let us control the backlog and isolate the transition.
 Much larger trees would only repeat the scaling result: Rio's cost follows the change, not the tree.
 Instead, we propose one new experiment, E5, as the centerpiece of a major revision.
@@ -273,7 +260,9 @@ Among the systems we discuss, FlexCore reconfigures a running switch program wit
 
 > The evaluation is limited, as it only analyzes the 3 flows presented in the example section 2
 
-Please see "Scale and realism of the evaluation" above.
+The evaluation covers more than the three flows of Section 2: the scaling experiment grows the tree from 4 to 64 flows, and the multi-edit experiment reweights two tenants, admits four, and retires one in a fourteen-flow tree.
+Across the experiments, all six edits in our grammar (Section 4.2) are exercised.
+We will make this clearer in the paper.
 
 > The writing is sometimes difficult to follow.
 
@@ -298,22 +287,17 @@ Under stop-the-world, Zoom's delay grows with the length of the stop, and a real
 This is unacceptable because Zoom may belong to a different tenant than the tenant who runs Gmail and seeks to add Spotify.
 A Gmail retry would recover Gmail's packets, but it cannot undo the lag imposed on the Zoom tenant.
 
-> However, the other experiments are not providing a clear intuition of how the system performs at scale, and the cycles metric that is used does not give a clear intuition about how this relates to end-to-end application performance.
-
-Please see "Scale and realism of the evaluation" above.
-
 > Measure the consequences of finite buffering for stop-the-world and show how Rio addresses this problem.
 
 Please see E5 in "Scale and realism of the evaluation" above.
 
-> Figure 8 reports packet delay, but only in cycles. Report time (in msec/microsec), along with tail latency, flow completion time, or deadline violations for latency-sensitive traffic.
-
-We will report delays in microseconds, with tail latency, alongside cycle counts.
-
 > Evaluate more complex, or if possible, realistic sequences of policy changes. Show a scenario in which tenants arrive and depart, weights change, and traffic is reorganized through several successive policies.
 
 Our fourth experiment (Section 8) makes such a change in one request: it reweights two tenants, admits four tenants, and retires one tenant.
-Please see "Scale and realism of the evaluation" above.
+
+> However, the other experiments are not providing a clear intuition of how the system performs at scale, and the cycles metric that is used does not give a clear intuition about how this relates to end-to-end application performance.
+
+> Figure 8 reports packet delay, but only in cycles. Report time (in msec/microsec), along with tail latency, flow completion time, or deadline violations for latency-sensitive traffic.
 
 > Specifically, the Scaling in the size of the tree paragraph is very difficult to follow. What is the point of this experiment? How does the size of the tree impact the application performance?
 
@@ -324,6 +308,8 @@ The experiment fixes one change—admitting a new tenant at the root—and makes
 Rio installs the change in 21 instructions, and stays at exactly 21 instructions on every tree.
 Both baselines grow by more than an order of magnitude, because they reinstall every tenant, whether the change is meant to affect it or not.
 Traffic sees the same pattern: under Rio, an untouched flow sees at most a few tens of cycles of added delay even in the 64-flow tree, while whole-tree prefill costs it hundreds of cycles, and more as the tree grows.
+We will rewrite the paragraph to clarify.
+We will also report delays in microseconds, with tail latency, alongside cycle counts.
 
 ### Review F
 
@@ -344,7 +330,7 @@ Please see "Baselines and comparison to related work" above.
 
 Our fourth experiment exercises the planner most.
 No single edit makes that change, so the planner decomposes the request into a sequence of edits, some of which must wait for a drain (Section 8).
-Across the experiments, all six edits are exercised (see "Scale and realism of the evaluation" above).
+Across the experiments, all six edits are exercised (see our reply to Reviewer E).
 
 > The introduction seems to frame the formalism of PIFO trees as a contribution, however, this is (I think fairly directly) a summary of existing work.
 
