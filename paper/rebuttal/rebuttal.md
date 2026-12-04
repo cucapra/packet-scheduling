@@ -259,8 +259,8 @@ We will explain this further in Section 2.
 
 The answer depends on the application, and we do not claim a number.
 The larger harm falls on traffic that is meant to be unaffected.
-Under stop-the-world, Zoom's delay grows with the length of the stop, and a realistic stop of 50 ms would create noticeable lag on a Zoom call.
-This is unacceptable because Zoom may belong to a different tenant than the tenant who runs Gmail and seeks to add Spotify.
+With a stop-the-world approach, Zoom's delay grows with the length of the stop, and a realistic stop of 50 ms would create noticeable lag on a Zoom call.
+This disruption looks especially problematic if "Zoom" represents a tenant who has paid for an SLA guaranteeing higher priority than the "Gmail" and "Spotify" tenants.
 A Gmail retry would recover Gmail's packets, but it cannot undo the lag imposed on the Zoom tenant.
 
 > Measure the consequences of finite buffering for stop-the-world and show how Rio addresses this problem.
