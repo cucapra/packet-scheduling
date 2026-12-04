@@ -7,7 +7,7 @@ We first address the concerns that several reviews share, and then reply to indi
 
 ## Evaluating Rio under realistic traffic (Reviews C, E, and F)
 
-PIFO trees have not yet reached commercial switches, so there are no production traces of a PIFO tree being reconfigured, and synthetic workloads let us control the backlog and isolate the transition.
+PIFO trees have not yet reached commercial switches, so there are no production traces of a PIFO tree being reconfigured. Synthetic workloads let us control the backlog and isolate the transition.
 Much larger trees would only repeat the scaling result of Section 8: Rio's cost follows the change, not the tree.
 Instead, we propose one new experiment, E5, as the centerpiece of a major revision.
 
