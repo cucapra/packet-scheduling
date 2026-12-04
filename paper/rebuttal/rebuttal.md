@@ -71,18 +71,10 @@ For example, [vPIFO][vpifo] names runtime updating as future work, and [QVISOR][
 
 Our stop-the-world baseline genuinely models the state of the art.
 As shown above, Juniper, Broadcom, and Tofino switches all stop or disturb traffic while a scheduling change is installed, and our baseline does the same.
-Our baseline is generous in two ways:
+Our baseline is generous in two ways: (1) its input queue is unbounded, so it never drops a packet, and (2) it stops for only 1024 cycles, about one microsecond, far less than the 50 ms outages reported above.
 
-- It has an unbounded input queue, so it never drops a packet.
-- It stops for only 1024 cycles, about one microsecond.
-  Real outages are tens of thousands of times longer: reprogramming a Tofino switch interrupts traffic for up to 50 ms ([Krude et al.][krude]), and even Barefoot's own optimized update path interrupts it for up to 31 ms ([Fast Refresh][fastrefresh]).
-
-Reviewer C asks whether Rio's advantage comes from consistency or simply from not pausing.
-Our second baseline (Section 8) answers this.
-It is built from Rio's own mechanisms, so it is just as consistent as Rio and never pauses the scheduler either.
-But instead of confining the change to the smallest subtree, it replaces the whole tree at the root.
-Under this root-level replace baseline, Zoom still sees a peak delay of 411 cycles, versus a peak delay of 23 cycles under Rio.
-So avoiding a pause is not enough, and the gain comes from confining the change to the subtree that needs it.
+Reviewer C also asks whether Rio's advantage comes from consistency or simply from not pausing; the paper's second baseline, root-level replace (Section 8), addresses this.
+We explain further in our reply to Review C below.
 
 [vpifo]: https://doi.org/10.1145/3651890.3672270
 [qvisor]: https://conferences.sigcomm.org/hotnets/2023/papers/hotnets23_alcoz.pdf
@@ -126,7 +118,7 @@ Please see "Strengthening the motivation" above.
 
 Some specifics to bear in mind, in addition to our replies above:
 
-- Today's scheduling changes do not happen at nanosecond timescales, e.g., reprogramming a Tofino switch interrupts traffic for up to 50 ms, and even Barefoot's optimized update path interrupts it for up to 31 ms.
+- Today's scheduling changes do not happen at nanosecond timescales, e.g., reprogramming a Tofino switch interrupts traffic for up to 50 ms, and even Barefoot's own optimized update path, [Fast Refresh][fastrefresh], interrupts traffic for up to 31 ms.
 - Rio brings a change down to the nanosecond scale: it installs the change described in Section 2 in 28 cycles (Table 2).
 
 > How long does the chaotic period actually last? How many packets and flows are affected?
@@ -205,7 +197,7 @@ A survivor never runs a level out of PIFO capacity.
 Like any new subtree, its PIFOs share the capacity of the PE that hosts its level (Section 7.1).
 By well-formedness (Section 5.1), each level holds one entry for each packet buffered below it, so a level cannot fill up unless the level above it has.
 Replacement using the designated survivor link does need spare per-node state and table entries, but only for the subtree being replaced.
-So that spare state stays small when each replacement is made as deep in the tree as possible.
+So that spare state stays small when each replacement is confined to the smallest possible subtree.
 
 [Zhiyuan, please confirm that the last two sentences above are accurate: during a transition, the old and new subtrees both hold per-node state and table entries until `Undesignate` reclaims the old one.]
 
@@ -219,7 +211,11 @@ Please see E5 in "Scale and realism of the evaluation" above.
 
 > Without more competitive baselines, it is unclear whether the benefits stem from strong consistency or simply avoiding scheduler suspension.
 
-Please see "Baselines and comparison to related work" above.
+Our second baseline (Section 8) answers this.
+It is built from Rio's own mechanisms, so it is just as consistent as Rio and never pauses the scheduler either.
+But instead of confining the change to the smallest possible subtree, it replaces the whole tree at the root.
+Under this root-level replace baseline, Zoom still sees a peak delay of 411 cycles, versus a peak delay of 23 cycles under Rio.
+So avoiding a pause is not enough, and the gain comes from confining the change to the smallest possible subtree.
 
 > The synthetic workloads and simple policy transitions provide limited insight into realistic deployment scenarios.
 
