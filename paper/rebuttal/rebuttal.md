@@ -102,11 +102,9 @@ Please see "Strengthening the motivation" above.
 
 One serious implication is for tenant isolation.
 In our running example, the change (adding Spotify) is meant not to affect Zoom at all.
-And yet, under stop-the-world, Zoom's peak delay is a function of the length of the stop, which on today's switches can last tens of milliseconds.
-Crucially, _Zoom may belong to one tenant who has paid top dollar for better priority_ and _Gmail and Spotify may belong to a competing tenant_.
-Under Rio, Zoom's peak delay after the change is requested is 23 cycles, which is very close to the peak delay of 20 cycles that Zoom sees before the change is requested.
-
-[Adrian, please look at the reply above once more, since it is delicate. It answers with a tenant-isolation argument built on Table 2. --AM]
+And yet, with a stop-the-world approach, Zoom's peak delay is a function of the length of the stop, which on today's switches can last tens of milliseconds.
+This disruption looks especially problematic if "Zoom" represents a tenant who has paid for an SLA guaranteeing higher priority than the "Gmail" and "Spotify" tenants.
+With Rio, Zoom's peak delay after the change is requested is 23 cycles—close to the peak delay of 20 cycles we measure before the change.
 
 > The proposed consistency semantics are not justified. Rio defines atomicity, completeness, and non-disruption as desirable properties of policy edits, but it is unclear whether these properties align with practical scheduling objectives. For example, when an operator reconfigures a scheduler to avoid performance isolation, preserving the scheduling decisions of previously buffered packets may be counterproductive.
 
