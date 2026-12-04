@@ -8,7 +8,7 @@ We first address the concerns that several reviews share, and then reply to indi
 ## Evaluating Rio under realistic traffic (Reviews C, E, and F)
 
 PIFO trees have not yet reached commercial switches, so there are no production traces of a PIFO tree being reconfigured, and synthetic workloads let us control the backlog and isolate the transition.
-Much larger trees would only repeat the scaling result: Rio's cost follows the change, not the tree.
+Much larger trees would only repeat the scaling result of Section 8: Rio's cost follows the change, not the tree.
 Instead, we propose one new experiment, E5, as the centerpiece of a major revision.
 
 _E5: application traces through stop, drop, and recover._
@@ -72,7 +72,7 @@ As shown above, Juniper, Broadcom, and Tofino switches all stop or disturb traff
 Our baseline is generous in two ways: (1) its input queue is unbounded, so it never drops a packet, and (2) it stops for only 1024 cycles, about one microsecond, far less than the 50 ms outages reported above.
 
 Reviewer C also asks whether Rio's advantage comes from consistency or simply from not pausing; the paper's second baseline, root-level replace (Section 8), addresses this.
-We explain further in our reply to Review C below.
+We explain further in our reply to Reviewer C below.
 
 ## Replies per reviewer
 
@@ -203,7 +203,7 @@ Today's alternatives—drops, recirculation, or undefined behavior—are each a 
 
 1. [Sivaraman et al.][pifo] designed PIFO hardware for a 64-port, 10 Gb/s switch and synthesized it at 1 GHz in 16 nm, with under 4% area overhead.
    Our implementation builds on their open-source PIFO code.
-2. We report the relevant numbers in Section 7.4, Section 8, and Table 3.
+2. We report Rio's hardware costs in Section 7.4, Section 8, and Table 3.
    In brief, Rio adds at most 3.2% more LUTs and 8.8% more flip-flops than the same design without it, the whole design uses at most 5.9% of the FPGA's BRAM, and the survivor link adds no cycles to dequeue.
 
 ### Review D
@@ -238,7 +238,7 @@ Among the systems we discuss, FlexCore reconfigures a running switch program wit
 
 > Evaluate more complex, or if possible, realistic sequences of policy changes. Show a scenario in which tenants arrive and depart, weights change, and traffic is reorganized through several successive policies.
 
-The evaluation covers more than the three flows of Section 2: the scaling experiment grows the tree from 4 to 64 flows, and the multi-edit experiment reweights two tenants, admits four, and retires one in a fourteen-flow tree.
+The evaluation covers more than the three flows of Section 2: the scaling experiment grows the tree from 4 to 64 flows, and the fourth experiment in our paper, which we call the multi-edit experiment, reweights two tenants, admits four, and retires one in a fourteen-flow tree.
 Across the experiments, all six edits in our grammar (Section 4.2) are exercised.
 We will make this clearer in the paper.
 
@@ -302,7 +302,7 @@ Please see "Baselines and comparison to related work" above.
 
 > It's not clear to me how much the evaluation stresses the transition planner, or if it even uses/involves all six possible edits.
 
-Our fourth experiment exercises the planner most.
+The multi-edit experiment exercises the planner most.
 No single edit makes that change, so the planner decomposes the request into a sequence of edits, some of which must wait for a drain (Section 8).
 Across the experiments, all six edits are exercised (see our reply to Reviewer E).
 
