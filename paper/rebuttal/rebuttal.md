@@ -1,7 +1,5 @@
-# ASPLOS '27 paper 2275: author response, draft
-
 We thank the reviewers for their incisive and thought-provoking reviews.
-They have led us to plan a new experiment, E5, described in "Scale and realism of the evaluation" below.
+They have led us to plan a new experiment, E5, described below.
 We believe it will make the paper substantially stronger and dispel a common concern.
 We ask the committee to consider accepting the paper with major revisions.
 
@@ -9,13 +7,10 @@ We first address the concerns that several reviews share, and then reply to indi
 
 ## Strengthening the motivation (Reviews C and E)
 
-Some reviews asked about the motivation for "live" scheduling-policy updates.
-Paraphrasing the two main concerns:
+Paraphrasing the two main concerns about our motivation:
 (1) the paper would benefit from empirical evidence that scheduler reconfiguration in the status quo is problematic; and
 (2) even if reconfiguration is disruptive, it might be rare.
-Both are valid concerns, and we will strengthen the paper's argument on both counts:
-that scheduler reconfigurations can be both disruptive and frequent, so understanding and mitigating that disruption is important.
-We sketch those arguments here.
+Both are valid concerns, and we will strengthen the paper's argument on both counts, as follows.
 
 _How changes are made today, and what they cost._
 On commercial switches, changing the scheduling policy typically disrupts traffic.
@@ -29,11 +24,7 @@ PIFO-tree-based schedulers are not yet commercially available, but the architect
 Even a one-millisecond glitch could drop up to 80,000 full-size packets (assuming 1 Tb/s and 1500-byte packets); note that reported outages on Tofino last up to 50 ms ([Krude et al.][krude]).
 Rio's goals are to (1) ensure that the act of reconfiguring never itself disrupts a buffered packet and (2) provide clear, predictable rules for how in-flight traffic is handled.
 
-[juniper]: https://networkingdocs.hpe.com/documentation/us/en/software/junos/traffic-mgmt-qfx/topics/concept/cos-qfx-series-overview.html
-[cumulus]: https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-43/Layer-1-and-Switch-Ports/Buffer-and-Queue-Management
-[tofino]: https://community.intel.com/t/dynamic-queue-assignment-and-scheduling-in-tofino-is-runtime-modification-possible/128492
-
-_Reconfiguration frequency._
+_How often changes happen._
 We plan to focus the paper's motivation on practical scenarios where reconfiguration is frequent.
 Consider public cloud networks:
 [the Azure Ananta load balancer][ananta] reported about 12,000 virtual-IP configuration changes per day in a 1,000-node cluster, with bursts of hundreds per minute.
@@ -44,11 +35,6 @@ For example, [ElasticSwitch][] reallocates rates on every server every 15 ms;
 [Loom][] updates its rate limiters whenever a VM or a flow starts or stops;
 and [PicNIC][] reacts to broken isolation within a millisecond.
 These closed-loop approaches to reconfiguration raise the stakes for any disruptive changes.
-
-[ananta]: https://dl.acm.org/doi/10.1145/2534169.2486026
-[elasticswitch]: https://research.google/pubs/elasticswitch-practical-work-conserving-bandwidth-guarantees-for-cloud-computing/
-[loom]: https://www.usenix.org/system/files/nsdi19-stephens.pdf
-[picnic]: https://dl.acm.org/doi/10.1145/3341302.3342093
 
 ## Transitions as sequences of atomic edits (Reviews C and F)
 
@@ -76,18 +62,13 @@ Our baseline is generous in two ways: (1) its input queue is unbounded, so it ne
 Reviewer C also asks whether Rio's advantage comes from consistency or simply from not pausing; the paper's second baseline, root-level replace (Section 8), addresses this.
 We explain further in our reply to Review C below.
 
-[vpifo]: https://doi.org/10.1145/3651890.3672270
-[qvisor]: https://conferences.sigcomm.org/hotnets/2023/papers/hotnets23_alcoz.pdf
-[krude]: https://doi.org/10.1145/3359993.3366643
-[fastrefresh]: https://opennetworking.org/wp-content/uploads/2018/12/Tofino_Fast_Refresh.pdf
-
-## Scale and realism of the evaluation (Reviews C, E, and F)
+## Evaluating Rio under realistic traffic (Reviews C, E, and F)
 
 PIFO trees have not yet reached commercial switches, so there are no production traces of a PIFO tree being reconfigured, and synthetic workloads let us control the backlog and isolate the transition.
 Much larger trees would only repeat the scaling result: Rio's cost follows the change, not the tree.
 Instead, we propose one new experiment, E5, as the centerpiece of a major revision.
 
-_E5: stop the world, drop, and recover._
+_E5: application traces through stop, drop, and recover._
 We will replay application-level traces through a network stack whose senders run congestion control and retransmit packets.
 We will compare Rio against a stop-the-world baseline with finite buffers that drops packets during the stop.
 This models what many would see as the natural alternative to Rio.
@@ -194,7 +175,7 @@ Please see "Baselines and comparison to related work" above.
 
 > the chaotic reconfiguration behavior motivating the paper is not evaluated.
 
-Please see E5 in "Scale and realism of the evaluation" above.
+Please see E5 in "Evaluating Rio under realistic traffic" above.
 
 > Without more competitive baselines, it is unclear whether the benefits stem from strong consistency or simply avoiding scheduler suspension.
 
@@ -206,14 +187,14 @@ So avoiding a pause is not enough, and the gain comes from confining the change 
 
 > The synthetic workloads and simple policy transitions provide limited insight into realistic deployment scenarios.
 
-Please see "Scale and realism of the evaluation" above.
+Please see "Evaluating Rio under realistic traffic" above.
 
 #### Questions to be addressed in the author response
 
 > Please the impact of transient scheduling inconsistencies under realistic workloads and demonstrate when and why strong consistency is necessary.
 
 PIFO trees have not yet reached commercial switches, so there are no realistic traces of their reconfiguration to replay.
-"Scale and realism of the evaluation" above explains our synthetic workloads and proposes a new experiment, E5.
+"Evaluating Rio under realistic traffic" above explains our synthetic workloads and proposes a new experiment, E5.
 
 Strong consistency matters whenever the operator needs to know how traffic is treated during a change, for example to keep tenants isolated (see our reply on application-level performance above).
 Today's alternatives—drops, recirculation, or undefined behavior—are each a tacit scheduling decision, and Rio makes that decision explicit.
@@ -225,8 +206,6 @@ Today's alternatives—drops, recirculation, or undefined behavior—are each a 
 2. Rio leaves the PIFOs and their performance unchanged, and adds double-buffered tables, a commit signal, and the survivor link around them.
    We report the relevant numbers in Section 7.4, Section 8, and Table 3.
    In brief, Rio adds at most 3.2% more LUTs and 8.8% more flip-flops than the same design without it, the whole design uses at most 5.9% of the FPGA's BRAM, and the survivor link adds no cycles to dequeue.
-
-[pifo]: https://doi.org/10.1145/2934872.2934899
 
 ### Review D
 
@@ -289,7 +268,7 @@ A Gmail retry would recover Gmail's packets, but it cannot undo the lag imposed 
 
 > Measure the consequences of finite buffering for stop-the-world and show how Rio addresses this problem.
 
-Please see E5 in "Scale and realism of the evaluation" above.
+Please see E5 in "Evaluating Rio under realistic traffic" above.
 
 > Evaluate more complex, or if possible, realistic sequences of policy changes. Show a scenario in which tenants arrive and depart, weights change, and traffic is reorganized through several successive policies.
 
@@ -320,7 +299,7 @@ We will make this clear in the introduction.
 
 > The evaluation seems limited. The first two of the four experiments involve a fairly simple artifical example, the latter two seem a bit more interesting, but are described only briefly. From the descriptions, it is still not clear to me how realistic/real world the latter two experiements are.
 
-Please see "Scale and realism of the evaluation" above.
+Please see "Evaluating Rio under realistic traffic" above.
 
 > The baselines used are designed by the authors, it would be more convincing to see a comparison to related work (for instance [25]) in the evaluation.
 
@@ -337,8 +316,6 @@ Across the experiments, all six edits are exercised (see our reply to Reviewer E
 PIFO trees, and hardware to run them, are the work of [Sivaraman et al.][pifo], and the formal model we use is adapted from [Mohan et al.][mohan] (Section 5.1).
 Many others have since extended PIFO trees, including [vPIFO][vpifo] and the designs we survey in Section 9.
 We will credit this rich line of work clearly in the introduction, alongside an explicit list of our own contributions.
-
-[mohan]: https://doi.org/10.1145/3622845
 
 > Figure 7 and Figure 8 are hard to read in black and white
 
@@ -372,3 +349,17 @@ We have the data, and we will add the panel.
 Spotify's peak delay is 709 cycles under Rio, 714 cycles under root-level replace, and 1606 cycles under stop-the-world.
 Its median delay is 45, 43, and 1256 cycles respectively.
 Under both replace mechanisms, Spotify's earliest packets wait in the new subtree while the old Gmail backlog drains ahead of them, as the transitional policy of Figure 1 dictates.
+
+[juniper]: https://networkingdocs.hpe.com/documentation/us/en/software/junos/traffic-mgmt-qfx/topics/concept/cos-qfx-series-overview.html
+[cumulus]: https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-43/Layer-1-and-Switch-Ports/Buffer-and-Queue-Management
+[tofino]: https://community.intel.com/t/dynamic-queue-assignment-and-scheduling-in-tofino-is-runtime-modification-possible/128492
+[ananta]: https://dl.acm.org/doi/10.1145/2534169.2486026
+[elasticswitch]: https://research.google/pubs/elasticswitch-practical-work-conserving-bandwidth-guarantees-for-cloud-computing/
+[loom]: https://www.usenix.org/system/files/nsdi19-stephens.pdf
+[picnic]: https://dl.acm.org/doi/10.1145/3341302.3342093
+[vpifo]: https://doi.org/10.1145/3651890.3672270
+[qvisor]: https://conferences.sigcomm.org/hotnets/2023/papers/hotnets23_alcoz.pdf
+[krude]: https://doi.org/10.1145/3359993.3366643
+[fastrefresh]: https://opennetworking.org/wp-content/uploads/2018/12/Tofino_Fast_Refresh.pdf
+[pifo]: https://doi.org/10.1145/2934872.2934899
+[mohan]: https://doi.org/10.1145/3622845
